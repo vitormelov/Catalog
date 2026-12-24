@@ -32,7 +32,7 @@ Para colocar online, veja [PUBLICAR.md](PUBLICAR.md).
 
 - Obras, episódios e personagens (`Media`, `Episode`, `Character`) são iguais para todos. O que cada pessoa registra fica em tabelas com `userId`.
 - Toda tela e toda ação com dados pessoais começa por `requireUser()` (`src/lib/auth.ts`) e filtra por `userId`.
-- `src/app/entrar`: criar conta e entrar. `src/app/conta`: nome, senha e sair.
+- `src/app/entrar`: criar conta (e-mail, usuário e senha) e entrar com usuário ou e-mail. `src/app/conta`: nome, e-mail, senha e sair.
 - `src/app/amigos`: pedidos de amizade. `src/app/u/[username]`: o que o amigo vê (rankings, tier lists e listas; nunca gastos, resenhas ou anotações).
 - Imagens enviadas: só o dono e os amigos abrem (`src/app/api/imagem`).
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { changeName, changePassword, login, register, type FormState } from "@/app/entrar/actions";
+import { changeEmail, changeName, changePassword, login, register, type FormState } from "@/app/entrar/actions";
 
 function Field({ label, hint, ...props }: { label: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
@@ -24,17 +24,17 @@ export function EnterForm({ creating, needsInvite }: { creating: boolean; needsI
   const [state, action, pending] = useActionState(creating ? register : login, {});
   return (
     <form action={action} className="paper space-y-4 p-6">
-      {creating && <Field label="Nome" name="name" required maxLength={40} defaultValue={state.name} autoComplete="name" />}
+      {creating && <Field label="E-mail" name="email" type="email" required maxLength={254} defaultValue={state.email} autoComplete="email" hint="Só você vê." />}
       <Field
-        label="Usuário"
+        label={creating ? "Usuário" : "Usuário ou e-mail"}
         name="username"
         required
-        maxLength={21}
+        maxLength={creating ? 21 : 254}
         defaultValue={state.username}
         autoComplete="username"
         autoCapitalize="none"
         spellCheck={false}
-        hint={creating ? "Letras sem acento, números ou _. É por ele que os amigos acham você." : undefined}
+        hint={creating ? "De 3 a 20 letras sem acento, números ou _. É o nome que aparece para os amigos." : undefined}
       />
       <Field label="Senha" name="password" type="password" required autoComplete={creating ? "new-password" : "current-password"} hint={creating ? "Pelo menos 8 caracteres." : undefined} />
       {creating && <Field label="Repita a senha" name="confirm" type="password" required autoComplete="new-password" />}
@@ -57,9 +57,21 @@ export function NameForm({ name }: { name: string }) {
   const [state, action, pending] = useActionState(changeName, {});
   return (
     <form action={action} className="paper space-y-4 p-6">
-      <Field label="Nome" name="name" required maxLength={40} defaultValue={name} key={name} autoComplete="name" />
+      <Field label="Nome que aparece para os amigos" name="name" required maxLength={40} defaultValue={name} key={name} autoComplete="nickname" />
       <Result state={state} />
       <button disabled={pending} className="btn px-4 py-2 font-semibold disabled:opacity-60">Salvar nome</button>
+    </form>
+  );
+}
+
+export function EmailForm({ email }: { email: string }) {
+  const [state, action, pending] = useActionState(changeEmail, {});
+  return (
+    <form action={action} className="paper space-y-4 p-6">
+      <Field label="E-mail" name="email" type="email" required maxLength={254} defaultValue={state.email ?? email} autoComplete="email" hint="Só você vê." />
+      <Field label="Sua senha, para confirmar" name="current" type="password" required autoComplete="current-password" />
+      <Result state={state} />
+      <button disabled={pending} className="btn px-4 py-2 font-semibold disabled:opacity-60">Salvar e-mail</button>
     </form>
   );
 }

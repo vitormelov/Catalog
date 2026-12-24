@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { NameForm, PasswordForm } from "@/components/AccountForms";
+import { EmailForm, NameForm, PasswordForm } from "@/components/AccountForms";
 import { logout } from "@/app/entrar/actions";
 import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
 
 export default function ContaPage() {
   return (
@@ -16,6 +17,8 @@ export default function ContaPage() {
 
 async function Conta() {
   const me = await requireUser();
+  // o e-mail fica fora de requireUser() para não ir parar em outras telas
+  const { email } = await db.user.findUniqueOrThrow({ where: { id: me.id }, select: { email: true } });
   return (
     <>
       <div className="-mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -27,6 +30,7 @@ async function Conta() {
         </form>
       </div>
       <NameForm name={me.name} />
+      <EmailForm email={email ?? ""} />
       <PasswordForm />
     </>
   );

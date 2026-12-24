@@ -15,6 +15,7 @@ datasource db {
 model User {
   id               Int               @id @default(autoincrement())
   username         String            @unique // só letras minúsculas, números e _
+  email            String?           @unique // só a própria pessoa vê; obrigatório no cadastro
   name             String
   passwordHash     String // scrypt
   failedLogins     Int               @default(0)
