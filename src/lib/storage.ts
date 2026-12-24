@@ -7,9 +7,11 @@ const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const bucket = process.env.SUPABASE_BUCKET ?? "imagens";
 export const online = !!(url && key);
+// as chaves novas (sb_secret_...) vão só em apikey; a antiga service_role (eyJ...) também vai em Authorization
+const auth: Record<string, string> = key?.startsWith("eyJ") ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key ?? "" };
 
 const remote = (name: string, init?: RequestInit) =>
-  fetch(`${url}/storage/v1/object/${bucket}/${name}`, { ...init, cache: "no-store", headers: { Authorization: `Bearer ${key}`, apikey: key!, ...init?.headers } });
+  fetch(`${url}/storage/v1/object/${bucket}/${name}`, { ...init, cache: "no-store", headers: { ...auth, ...init?.headers } });
 
 export async function putFile(name: string, bytes: Uint8Array, type: string) {
   if (online) {

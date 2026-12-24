@@ -7,10 +7,10 @@ Enquanto as variáveis do passo 3 não existirem, o build na Vercel falha de pro
 ## 1. Supabase
 
 1. Crie um projeto em https://supabase.com, na região **South America (São Paulo)**. Guarde a senha do banco.
-2. Em **Storage**, crie um bucket chamado `imagens`, **privado**.
+2. Em **Storage**, crie um bucket chamado `imagens`, **privado** (limite de 4 MB, só imagens).
 3. Anote:
    - Em **Connect**: a conexão do **Transaction pooler** (porta 6543) e a do **Session pooler** (porta 5432).
-   - Em **Project Settings**: a URL do projeto e a chave secreta (`service_role`). Essa chave dá acesso a tudo: nunca a coloque no código.
+   - Em **Project Settings**: a URL do projeto e, em **API Keys**, a chave secreta (**Secret key**, começa com `sb_secret_`). Essa chave dá acesso a tudo: nunca a coloque no código.
 
 ## 2. Vercel
 
