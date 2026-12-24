@@ -1,161 +1,71 @@
-# Trackeando
+# Catalog
 
-Uma aplicação web moderna para gerenciar sua coleção de mangás e animes, desenvolvida com React e Firebase.
+Catálogo de animes e mangás, com uma conta para cada pessoa e amigos que veem os rankings e as listas um do outro: notas, progresso, resenhas, episódios, arcos, personagens (seleção estilo jogo de luta, ranking, tier list), cenas favoritas, listas livres e gastos com mangá.
 
-## 🚀 Funcionalidades
+## Rodar
 
-- **Busca de Mangás**: Integração com a Jikan API para buscar informações sobre mangás
-- **Coleções**: Organize seus mangás em coleções personalizadas
-- **Grupos**: Crie grupos para categorizar seus mangás
-- **Gerenciamento de Volumes**: Registre quais volumes você possui, com preços e datas de compra
-- **Avaliações**: Dê notas aos seus mangás favoritos
-- **Estatísticas**: Acompanhe o investimento total em suas coleções e grupos
-- **Autenticação**: Sistema de login e cadastro seguro com Firebase Authentication
+Na primeira vez, copie `.env.example` para `.env` e rode:
 
-## 🛠️ Tecnologias
-
-- **React** - Biblioteca JavaScript para construção de interfaces
-- **Firebase** - Backend como serviço (Firestore + Authentication)
-- **Jikan API** - API não oficial do MyAnimeList para dados de mangás
-- **React Router** - Roteamento para aplicações React
-- **Vite** - Build tool moderna e rápida
-
-## 📦 Instalação
-
-1. Clone o repositório:
-```bash
-git clone <seu-repositorio>
-cd Catalog
 ```
-
-2. Instale as dependências:
-```bash
 npm install
+npx prisma migrate deploy
 ```
 
-3. Configure o Firebase:
-   - Crie um projeto no [Firebase Console](https://console.firebase.google.com/)
-   - Ative o Authentication (Email/Password)
-   - Crie um banco de dados Firestore
-   - Copie as credenciais do Firebase
-   - Edite `src/firebase/config.js` e substitua as credenciais
+Depois:
 
-4. Inicie o servidor de desenvolvimento:
-```bash
+```
 npm run dev
 ```
 
-## 🔧 Configuração do Firebase
+Abra http://localhost:3000
 
-1. Acesse o [Firebase Console](https://console.firebase.google.com/)
-2. Crie um novo projeto
-3. Ative o **Authentication**:
-   - Vá em Authentication > Sign-in method
-   - Ative "Email/Password"
-4. Crie um banco de dados **Firestore**:
-   - Vá em Firestore Database
-   - Crie o banco em modo de produção ou teste
-   - Configure as regras de segurança (veja abaixo)
-5. Copie as credenciais do projeto:
-   - Vá em Project Settings > General
-   - Role até "Your apps" e copie as credenciais
-   - Cole em `src/firebase/config.js`
+Para colocar online, veja [PUBLICAR.md](PUBLICAR.md).
 
-### Regras do Firestore
+## Dados
 
-Configure as regras do Firestore para permitir que usuários leiam e escrevam apenas seus próprios dados:
+- Banco local SQLite em `prisma/dev.db`. Para backup, copie esse arquivo e a pasta `uploads/` (imagens de corpo inteiro que você enviou).
+- Online, o banco é Postgres (Supabase). `prisma/online` é gerado a partir de `prisma/schema.prisma`
+- Depois de alterar `prisma/schema.prisma`: `npx prisma migrate dev --name <nome>` e `npm run banco:online -- <nome>`
+- Ver/editar o banco direto: `npx prisma studio`
 
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
-    }
-  }
-}
-```
+## Contas e amigos
 
-## 📁 Estrutura do Projeto
+- Obras, episódios e personagens (`Media`, `Episode`, `Character`) são iguais para todos. O que cada pessoa registra fica em tabelas com `userId`.
+- Toda tela e toda ação com dados pessoais começa por `requireUser()` (`src/lib/auth.ts`) e filtra por `userId`.
+- `src/app/entrar`: criar conta e entrar. `src/app/conta`: nome, senha e sair.
+- `src/app/amigos`: pedidos de amizade. `src/app/u/[username]`: o que o amigo vê (rankings, tier lists e listas; nunca gastos, resenhas ou anotações).
+- Imagens enviadas: só o dono e os amigos abrem (`src/app/api/imagem`).
 
-```
-src/
-├── components/          # Componentes reutilizáveis
-│   ├── Layout.jsx      # Layout principal
-│   ├── MangaCard.jsx   # Card de exibição de mangá
-│   └── ...
-├── contexts/           # Contextos React
-│   └── AuthContext.jsx # Contexto de autenticação
-├── firebase/           # Configuração do Firebase
-│   └── config.js
-├── pages/              # Páginas da aplicação
-│   ├── Home.jsx
-│   ├── Login.jsx
-│   ├── SearchManga.jsx
-│   └── ...
-├── services/           # Serviços e APIs
-│   ├── firestoreService.js
-│   └── mangaApi.js
-└── App.jsx             # Componente principal
-```
+## APIs
 
-## 🎯 Como Usar
+- AniList (GraphQL, gratuita, sem chave): busca e dados das obras.
+- Jikan (MyAnimeList): lista de episódios com título, filler e nota do MAL.
+- Kitsu: reserva para a lista de episódios, e miniaturas de cada episódio.
+- A quantidade de episódios é limitada ao que já foi lançado, segundo a AniList.
 
-1. **Cadastre-se**: Crie uma conta com email e senha
-2. **Busque Mangás**: Use a barra de busca para encontrar mangás na API
-3. **Adicione à Coleção**: Clique em "Adicionar à Coleção" e preencha os detalhes
-4. **Organize**: Crie coleções e grupos para organizar seus mangás
-5. **Registre Volumes**: Marque quais volumes você possui, com preços e datas
-6. **Acompanhe**: Veja estatísticas e custos totais no dashboard
+## Estrutura
 
-## 📝 Estrutura de Dados
+- `src/lib/anilist.ts`: cliente da AniList
+- `src/app/actions.ts`: ações que gravam no banco
+- `src/app/page.tsx`: biblioteca
+- `src/app/buscar`: busca e adicionar
+- `src/app/obra/[id]`: página da obra com nota, progresso, resenha, episódios e arcos
+- `src/app/rankings`: melhores episódios e arcos de todas as obras
+- `src/app/page.tsx`: Biblioteca, com estante, ranking e tier list de obras (`src/components/tiers` é compartilhado com os personagens)
+- `src/app/personagens` e `src/components/personagens`: seleção estilo jogo de luta, ranking, e tier list, onde você arrasta para definir tier e posição. Personagens não têm nota, só tier (S a D) ou Lixo, que os esconde do resto do site
+- `src/app/api/personagens/[id]/imagem`: envio de imagem (arquivo ou link), salva em `uploads/`
+- `src/app/gastos`: painel de gastos (por mês, série, loja, editora)
+- `src/components/CollectionPanel.tsx`: coleção e compras na página do mangá
+- `src/app/cenas`: cenas favoritas (print ou YouTube no minuto certo)
+- `src/app/listas`: listas livres ordenáveis de qualquer tipo
+- `src/lib/episodes.ts`: busca de episódios (Jikan + Kitsu)
+- `src/components/ObraTracker.tsx`: lista de episódios, gráfico e arcos
 
-### Coleção
-- `name`: Nome da coleção
-- `description`: Descrição (opcional)
-- `userId`: ID do usuário
-- `createdAt`: Data de criação
-- `updatedAt`: Data de atualização
+## Visual
 
-### Grupo
-- `name`: Nome do grupo
-- `description`: Descrição (opcional)
-- `userId`: ID do usuário
-- `createdAt`: Data de criação
-- `updatedAt`: Data de atualização
+O site inteiro usa um só design, inspirado numa locadora de bairro, com as cores de um céu noturno (estrelas e cometa em `public/`). Cores, fontes e peças ficam em `src/app/globals.css`:
 
-### Mangá na Coleção
-- `mangaId`: ID do mangá na API
-- `title`: Título do mangá
-- `titleEnglish`: Título em inglês
-- `imageUrl`: URL da imagem
-- `collectionId`: ID da coleção (opcional)
-- `groupId`: ID do grupo (opcional)
-- `rating`: Nota do usuário (0-10)
-- `notes`: Observações
-- `volumes`: Array de volumes
-  - `volumeNumber`: Número do volume
-  - `owned`: Se possui o volume
-  - `price`: Preço pago
-  - `purchaseDate`: Data da compra
-- `userId`: ID do usuário
-- `createdAt`: Data de criação
-- `updatedAt`: Data de atualização
-
-## 🚀 Deploy
-
-Para fazer deploy no Firebase Hosting:
-
-```bash
-npm run build
-firebase init hosting
-firebase deploy
-```
-
-## 📄 Licença
-
-Este projeto é de código aberto e está disponível sob a licença MIT.
-
-## 🤝 Contribuindo
-
-Contribuições são bem-vindas! Sinta-se à vontade para abrir issues ou pull requests.
+- `.paper`: ficha de papel (formulários, listas, tabelas)
+- `.screen`: tela do fliperama (Personagens)
+- `.shelf` e `.spines`: estante de capas e lombadas dos volumes
+- `.btn`, `.chip`, `.sticker`: botão, filtro e adesivo de nota

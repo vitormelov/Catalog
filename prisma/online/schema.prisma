@@ -1,0 +1,292 @@
+// Gerado por scripts/banco-online.mjs. Mude prisma/schema.prisma, não este arquivo.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------- Pessoas ----------
+
+model User {
+  id               Int               @id @default(autoincrement())
+  username         String            @unique // só letras minúsculas, números e _
+  name             String
+  passwordHash     String // scrypt
+  failedLogins     Int               @default(0)
+  lockedUntil      DateTime?
+  createdAt        DateTime          @default(now())
+  sessions         Session[]
+  sentRequests     Friendship[]      @relation("from")
+  receivedRequests Friendship[]      @relation("to")
+  entries          Entry[]
+  episodeRatings   EpisodeRating[]
+  arcs             Arc[]
+  characterRatings CharacterRating[]
+  collections      Collection[]
+  purchases        Purchase[]
+  scenes           Scene[]
+  lists            List[]
+}
+
+model Session {
+  id        String   @id // sha256 do código guardado no cookie
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Pedido de amizade; aceito = os dois veem rankings e listas um do outro
+model Friendship {
+  id        Int      @id @default(autoincrement())
+  fromId    Int
+  toId      Int
+  from      User     @relation("from", fields: [fromId], references: [id], onDelete: Cascade)
+  to        User     @relation("to", fields: [toId], references: [id], onDelete: Cascade)
+  accepted  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([fromId, toId])
+  @@index([toId])
+}
+
+// ---------- Catálogo compartilhado (vem das APIs, igual para todos) ----------
+
+// Cópia local dos dados da AniList (não depende da API depois de salvo)
+model Media {
+  id                 Int              @id @default(autoincrement())
+  anilistId          Int              @unique
+  malId              Int?
+  type               String // ANIME | MANGA
+  title              String
+  titleEnglish       String?
+  titleNative        String?
+  coverImage         String?
+  bannerImage        String?
+  color              String?
+  description        String?
+  format             String?
+  episodes           Int?
+  chapters           Int?
+  volumes            Int?
+  releaseStatus      String?
+  seasonYear         Int?
+  genres             String           @default("[]") // JSON array
+  averageScore       Int?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  entries            Entry[]
+  episodeList        Episode[]
+  arcs               Arc[]
+  episodesSyncedAt   DateTime?
+  characters         MediaCharacter[]
+  charactersSyncedAt DateTime?
+  purchases          Purchase[]
+  collections        Collection[]
+  scenes             Scene[]
+}
+
+// O que cada pessoa registrou sobre a obra (ter uma Entry = estar na biblioteca dela)
+model Entry {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaId         Int
+  media           Media     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  status          String    @default("PLANNING") // CURRENT | COMPLETED | PAUSED | DROPPED | PLANNING
+  score           Float? // 0 a 10, passo 0.5
+  tier            String? // S, A, B, C, D (tier list de obras)
+  position        Int       @default(0) // ordem dentro do tier (menor = melhor)
+  progress        Int       @default(0) // episódios ou capítulos
+  progressVolumes Int       @default(0)
+  review          String?
+  favorite        Boolean   @default(false)
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([userId, mediaId])
+  @@index([mediaId])
+}
+
+// Episódio de anime (lista vinda do Jikan/MyAnimeList, ou criada manualmente)
+model Episode {
+  id            Int             @id @default(autoincrement())
+  mediaId       Int
+  media         Media           @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  number        Int
+  title         String?
+  titleJapanese String?
+  aired         DateTime?
+  filler        Boolean         @default(false)
+  recap         Boolean         @default(false)
+  thumbnail     String?
+  malScore      Float? // nota média do MAL (1 a 5)
+  ratings       EpisodeRating[]
+
+  @@unique([mediaId, number])
+}
+
+model EpisodeRating {
+  userId    Int
+  episodeId Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  episode   Episode   @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  score     Float? // 0 a 10
+  note      String?
+  ratedAt   DateTime?
+
+  @@id([userId, episodeId])
+  @@index([episodeId])
+}
+
+// Arco criado por você: intervalo de episódios (anime) ou capítulos (mangá)
+model Arc {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaId     Int
+  media       Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  name        String
+  start       Int
+  end         Int
+  score       Float? // sua nota própria do arco
+  description String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, mediaId])
+}
+
+// Personagem (vem da AniList; o mesmo personagem pode estar no anime e no mangá)
+model Character {
+  id         Int               @id @default(autoincrement())
+  anilistId  Int               @unique
+  name       String
+  nameNative String?
+  image      String? // retrato da AniList
+  gender     String?
+  age        String?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  media      MediaCharacter[]
+  ratings    CharacterRating[]
+}
+
+// O que cada pessoa acha do personagem
+model CharacterRating {
+  userId      Int
+  characterId Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  tier        String? // S, A, B, C, D ou LIXO (sem importância)
+  position    Int       @default(0) // ordem dentro do tier, definida arrastando (menor = melhor)
+  note        String?
+  favorite    Boolean   @default(false)
+  customImage String? // imagem de corpo inteiro (/api/imagem/...)
+
+  @@id([userId, characterId])
+  @@index([characterId])
+}
+
+model MediaCharacter {
+  mediaId     Int
+  characterId Int
+  role        String // MAIN | SUPPORTING | BACKGROUND
+  media       Media     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([mediaId, characterId])
+}
+
+// Sua coleção física de um mangá (edição brasileira)
+model Collection {
+  id           Int     @id @default(autoincrement())
+  userId       Int
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaId      Int
+  media        Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  publisher    String? // Panini, JBC, NewPOP...
+  edition      String? // Normal, Deluxe, Big, Box...
+  totalVolumes Int? // volumes publicados no Brasil (se diferente do original)
+  coverPrice   Float? // preço de capa atual
+  notes        String?
+
+  @@unique([userId, mediaId])
+}
+
+// Uma compra = um volume (ou um box/item avulso, com volume vazio)
+model Purchase {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaId    Int
+  media      Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  volume     Int?
+  label      String? // ex.: "Box 1", "Edição especial"
+  price      Float // quanto você pagou (R$)
+  coverPrice Float? // preço de capa, para calcular desconto
+  store      String?
+  publisher  String?
+  edition    String?
+  condition  String   @default("NOVO") // NOVO | USADO
+  date       DateTime
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+// Cena favorita: um momento de um episódio ou capítulo
+model Scene {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaId     Int
+  media       Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  title       String
+  episode     Int? // episódio (anime) ou capítulo (mangá)
+  timestamp   String? // ex.: 12:34
+  image       String? // print enviado (/api/imagem/...)
+  youtubeId   String?
+  description String?
+  score       Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// Lista livre ordenada: "Top 10 vilões", "Melhores lutas"...
+model List {
+  id          Int        @id @default(autoincrement())
+  userId      Int
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  kind        String // CHARACTER | MEDIA | EPISODE | ARC | SCENE | FREE
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  items       ListItem[]
+
+  @@index([userId])
+}
+
+model ListItem {
+  id       Int     @id @default(autoincrement())
+  listId   Int
+  list     List    @relation(fields: [listId], references: [id], onDelete: Cascade)
+  position Int
+  refId    Int? // id do personagem/obra/episódio/arco/cena
+  text     String? // item livre (quando kind = FREE)
+  comment  String?
+
+  @@index([listId, position])
+}

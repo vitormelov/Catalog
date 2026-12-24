@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/*
+  Design: locadora de bairro sob o céu noturno (cores tiradas de uma cena de Frieren).
+  Três superfícies, e as cores de texto mudam sozinhas em cada uma:
+  - céu (padrão): noite estrelada, texto claro
+  - .paper: ficha/etiqueta de papel, texto escuro
+  - .screen: tela do fliperama, noite fechada com texto claro
+*/
+@theme inline {
+  --font-sans: var(--font-archivo), sans-serif;
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-mark: var(--mark);
+  --color-hole: var(--hole);
+  --color-sun: #f6bd94;
+  --color-comet: #8ad0fa;
+  --color-brick: #a23a4c;
+  --color-royal: #3560ad;
+  --color-night: #171b48;
+  --color-coal: #221e34;
+  --color-card: #e9e9f6;
+}
+
+:root {
+  color-scheme: light;
+  --ink: #ffffff;
+  --soft: #ececfb;
+  --faint: #dedef6;
+  --line: #7d79bd;
+  --accent: #f9c49d;
+  --danger: #ffc6c6;
+  --mark: #4a4796;
+  --hole: #26285f;
+}
+
+html { background: #3b3b8a; }
+body { color: var(--ink); }
+/* Céu fixo atrás de tudo: noite em cima, violeta e brilho no horizonte */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    url("/estrelas.svg") 0 0 / 1200px 900px,
+    radial-gradient(55% 22% at 0% 104%, rgb(185 138 128 / 0.4) 0%, transparent 100%),
+    radial-gradient(55% 22% at 100% 104%, rgb(185 138 128 / 0.4) 0%, transparent 100%),
+    linear-gradient(#202763 0%, #33357a 30%, #3b3b8a 50%, #4a4390 74%, #584c92 100%);
+}
+
+body { overflow-x: clip; }
+/* O cometa só aparece onde sobra espaço ao lado do título */
+@media (min-width: 1024px) {
+  body::after {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    top: 74px;
+    right: 7vw;
+    width: 250px;
+    height: 81px;
+    background: url("/cometa.svg") no-repeat 0 0 / contain;
+  }
+}
+::selection { background: #f6bd94; color: #221e34; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@layer components {
+  .paper, .screen { color: var(--ink); }
+  .paper {
+    --ink: #221e34;
+    --soft: #474464;
+    --faint: #5f5c7e;
+    --line: #c1c0dc;
+    --accent: #8f2f43;
+    --danger: #8f2f43;
+    --mark: #d9d9ee;
+    --hole: #cbcbe4;
+    background: #e9e9f6;
+  }
+  .screen {
+    --ink: #ffffff;
+    --soft: #d0d3f3;
+    --faint: #aeb3e4;
+    --line: #474c97;
+    --accent: #f6bd94;
+    --danger: #ffc6c6;
+    --mark: #2b3075;
+    --hole: #0f1235;
+    background: #171b48;
+  }
+
+  /* Letreiro: títulos, números de posição e notas */
+  .font-display { font-family: var(--font-dela), sans-serif; font-weight: 400; line-height: 1.1; }
+  .label { font-stretch: 78%; font-weight: 600; }
+
+  .btn {
+    background: #f6bd94;
+    color: #221e34;
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 #c98455;
+  }
+  .btn:hover { background: #ffd0ae; }
+  .btn:disabled { opacity: 0.6; }
+  .btn:active { box-shadow: inset 0 3px 0 #c98455; }
+
+  /* Divisória de estante: filtros e abas */
+  .chip { padding: 5px 12px; font-size: 14px; font-weight: 600; font-stretch: 85%; color: var(--soft); border-bottom: 3px solid transparent; }
+  .chip:hover { color: var(--ink); border-color: var(--line); }
+  .chip-on, .chip-on:hover { color: var(--ink); border-color: var(--accent); }
+
+  /* Adesivo de nota colado na capa */
+  .sticker { background: #8ad0fa; color: #221e34 !important; font-family: var(--font-dela), sans-serif; line-height: 1; }
+
+  /* Obra-prima: moldura e brilho dourados na capa, faixa dourada na etiqueta */
+  .gold-glow { outline: 3px solid #ffd45c; box-shadow: 0 0 22px 3px rgb(255 212 92 / 0.6); }
+  .gold-label { --ink: #221e34; --soft: #3d3650; --faint: #4d4560; --accent: #7c2438; background: #ffd45c; }
+  .gold-shine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .gold-shine::after {
+    content: ""; position: absolute; inset: -20% auto -20% 0; width: 45%;
+    background: linear-gradient(90deg, transparent, rgb(255 244 205 / 0.75), transparent);
+    transform: translateX(-160%) skewX(-18deg);
+  }
+  .group:hover .gold-shine::after { transform: translateX(340%) skewX(-18deg); transition: transform 0.8s ease-out; }
+
+  /* Estante: caixas em pé sobre uma régua de etiquetas contínua */
+  .shelf { overflow: hidden; }
+  .shelf > * { display: flex; flex-direction: column; min-width: 0; }
+  .shelf-box { display: flex; margin: 0 12px; }
+  .shelf-edge { position: relative; flex: 1; border-top: 5px solid #fff; border-bottom: 5px solid #9a99c2; }
+  .shelf > :last-child .shelf-edge::after {
+    content: ""; position: absolute; left: 100%; top: -5px; bottom: -5px; width: 100vw;
+    background: #e9e9f6; border-top: 5px solid #fff; border-bottom: 5px solid #9a99c2;
+  }
+
+  /* Coleção: volumes como lombadas na prateleira */
+  .spines { overflow: hidden; }
+  .spine { position: relative; padding: 0 1px; border-bottom: 8px solid #e9e9f6; }
+  .spines > :last-child::after { content: ""; position: absolute; left: 100%; bottom: -8px; height: 8px; width: 100vw; background: #e9e9f6; }
+
+  /* Retícula de mangá */
+  .tone { background-image: radial-gradient(#2b3380 1.6px, transparent 1.8px); background-size: 9px 9px; }
+}
+
+/* Campos sempre brancos, em qualquer superfície */
+input:not([type="range"]):not([type="file"]), select, textarea {
+  background-color: #fff;
+  color: #221e34;
+  border: 1.5px solid #77749c;
+  border-radius: 0;
+}
+input::placeholder, textarea::placeholder { color: #66637f; }
+input:focus, select:focus, textarea:focus { outline: 3px solid var(--accent); outline-offset: 0; }
+input[type="range"] { accent-color: #8f2f43; }
+button, select, summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+
+@keyframes model-in {
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-model { animation: model-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes star-in {
+  from { transform: scale(0.4) rotate(-40deg); }
+  60% { transform: scale(1.15) rotate(6deg); }
+  to { transform: none; }
+}
+.anim-star { animation: star-in 0.4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-model, .anim-star { animation: none; }
+  .group:hover .gold-shine::after { transition: none; }
+}
