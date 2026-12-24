@@ -22,7 +22,7 @@ Em **Settings > Environment Variables**, para **Production**:
 
 | Nome | Valor |
 |---|---|
-| `DATABASE_URL` | Transaction pooler, com `?pgbouncer=true&connection_limit=1` no fim |
+| `DATABASE_URL` | Transaction pooler (o site acrescenta sozinho as opções que ele exige) |
 | `DIRECT_URL` | Session pooler |
 | `SUPABASE_URL` | URL do projeto |
 | `SUPABASE_SERVICE_ROLE_KEY` | chave secreta |
