@@ -167,18 +167,18 @@ async function Gastos({ searchParams }: { searchParams: SP }) {
 
           <section>
             <h2 className="mb-3 text-lg font-bold text-ink">Compras recentes</h2>
-            <div className="paper overflow-x-auto">
-              <table className="w-full text-sm">
-                <tbody className="divide-y divide-line">
+            <div className="paper">
+              <table className="w-full text-sm max-sm:block">
+                <tbody className="divide-y divide-line max-sm:block">
                   {list.slice(0, 25).map((p) => (
-                    <tr key={p.id}>
-                      <td className="whitespace-nowrap px-3 py-2 text-faint">{p.date.toISOString().slice(0, 10).split("-").reverse().join("/")}</td>
-                      <td className="px-3 py-2">
+                    <tr key={p.id} className="max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:py-1.5">
+                      <td className="whitespace-nowrap px-3 py-2 text-faint max-sm:order-2 max-sm:py-0.5">{p.date.toISOString().slice(0, 10).split("-").reverse().join("/")}</td>
+                      <td className="px-3 py-2 max-sm:py-0.5">
                         <Link href={`/obra/${p.media.id}#colecao`} className="text-ink hover:text-ink">{p.media.title}</Link>
                         <span className="text-faint"> · {p.volume != null ? `vol. ${p.volume}` : p.label ?? "item"}</span>
                       </td>
-                      <td className="px-3 py-2 text-faint">{p.store ?? ""}</td>
-                      <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-ink">{money(p.price)}</td>
+                      <td className="px-3 py-2 text-faint max-sm:order-3 max-sm:py-0.5 max-sm:text-right">{p.store ?? ""}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-ink max-sm:order-1 max-sm:py-0.5 max-sm:font-semibold">{money(p.price)}</td>
                     </tr>
                   ))}
                 </tbody>

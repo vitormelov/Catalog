@@ -62,25 +62,29 @@ async function Obra({ params }: { params: Params }) {
         {media.bannerImage && <Image src={media.bannerImage} alt="" fill priority sizes="100vw" className="object-cover" />}
       </div>
 
-      <div className="relative grid gap-8 md:grid-cols-[230px_minmax(0,1fr)]">
-        <div className="-mt-24 w-44 md:w-full">
+      <div className="relative grid grid-cols-[116px_minmax(0,1fr)] gap-x-4 gap-y-5 md:grid-cols-[230px_minmax(0,1fr)] md:gap-8">
+        <div className="max-md:contents md:-mt-24">
+          <div className="max-md:-mt-12">
           <CaseCover src={media.coverImage} alt={media.title} color={media.color} sizes="230px" priority gold={isMasterpiece(entry.score)} />
+          </div>
+          <div className="flex justify-between gap-4 max-md:order-1 max-md:col-span-2 md:block">
           <a
             href={`https://anilist.co/${anime ? "anime" : "manga"}/${media.anilistId}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 block text-center text-soft underline"
+            className="tap block text-center text-soft underline md:mt-3"
           >
             Ver na AniList ↗
           </a>
-          <Link href={`/cenas?obra=${media.id}&nova=1`} className="mt-2 block text-center text-accent underline">
+          <Link href={`/cenas?obra=${media.id}&nova=1`} className="tap block text-center text-accent underline md:mt-2">
             + Guardar uma cena
           </Link>
+          </div>
         </div>
 
-        <div className="min-w-0 space-y-6 md:pt-6">
-          <div>
-            <h1 className="font-display text-3xl [overflow-wrap:anywhere] sm:text-4xl">{media.title}</h1>
+        <div className="min-w-0 max-md:contents md:space-y-6 md:pt-6">
+          <div className="max-md:pt-3 max-md:text-sm">
+            <h1 className="font-display text-xl [overflow-wrap:anywhere] sm:text-3xl md:text-4xl">{media.title}</h1>
             {(media.titleEnglish || media.titleNative) && (
               <p className="mt-2 text-soft">{[media.titleNative, media.titleEnglish].filter(Boolean).join(", ")}</p>
             )}
@@ -88,6 +92,7 @@ async function Obra({ params }: { params: Params }) {
             {genres.length > 0 && <p className="mt-1 text-soft">{genres.join(", ")}</p>}
           </div>
 
+          <div className="max-md:order-2 max-md:col-span-2">
           <EntryForm
             key={`p${entry.progress}`}
             mediaId={media.id}
@@ -105,9 +110,10 @@ async function Obra({ params }: { params: Params }) {
               finishedAt: toDateInput(entry.finishedAt),
             }}
           />
+          </div>
 
           {media.description && (
-            <details className="paper p-4">
+            <details className="paper p-4 max-md:order-3 max-md:col-span-2">
               <summary className="cursor-pointer text-sm text-soft">Sinopse (em inglês, da AniList)</summary>
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-soft">{media.description}</p>
             </details>

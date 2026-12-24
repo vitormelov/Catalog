@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollRow } from "./ScrollRow";
 import Image from "next/image";
 import { useMemo, useState, useTransition } from "react";
 import { addEpisodes, createArc, deleteArc, rateEpisode, syncEpisodes, updateArc, updateEpisodeNote, type ArcInput } from "@/app/actions";
@@ -207,13 +208,15 @@ function EpisodesSection({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
+            <ScrollRow className="max-sm:w-full sm:flex-wrap">
             <Chip active={arcFilter == null} onClick={() => { setArcFilter(null); setPage(0); }}>Todos</Chip>
             {arcs.map((a) => (
               <Chip key={a.id} active={arcFilter === a.id} onClick={() => { setArcFilter(a.id); setPage(0); }}>
                 {a.name}
               </Chip>
             ))}
-            <span className="ml-auto flex gap-2 text-sm text-faint">
+            </ScrollRow>
+            <span className="ml-auto flex items-center gap-3 sm:gap-2 text-sm text-faint">
               Ordenar:
               <button onClick={() => setSort("ordem")} className={sort === "ordem" ? "text-accent" : "hover:text-ink"}>número</button>
               <button onClick={() => setSort("nota")} className={sort === "nota" ? "text-accent" : "hover:text-ink"}>nota</button>
@@ -248,12 +251,12 @@ function EpisodeRow({ ep, onRate }: { ep: TrackerEpisode; onRate: (ep: TrackerEp
   return (
     <li>
       <div className="flex items-center gap-3 px-3 py-2">
-        <span className="w-10 shrink-0 text-right text-sm tabular-nums text-faint">{ep.number}</span>
+        <span className="w-7 shrink-0 text-right sm:w-10 text-sm tabular-nums text-faint">{ep.number}</span>
         <div className="relative hidden h-10 w-[72px] shrink-0 overflow-hidden bg-hole sm:block">
           {ep.thumbnail && <Image src={ep.thumbnail} alt="" fill sizes="72px" className="object-cover" />}
         </div>
         <button onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left">
-          <p className="truncate text-sm text-ink">{ep.title ?? `Episódio ${ep.number}`}</p>
+          <p className="line-clamp-2 text-sm text-ink sm:line-clamp-1">{ep.title ?? `Episódio ${ep.number}`}</p>
           <p className="flex gap-2 text-[13px] text-faint">
             {ep.filler && <span className="text-accent">filler</span>}
             {ep.recap && <span className="text-accent">recap</span>}
@@ -264,12 +267,12 @@ function EpisodeRow({ ep, onRate }: { ep: TrackerEpisode; onRate: (ep: TrackerEp
         <ScoreSelect value={ep.score} onChange={(v) => onRate(ep, v)} label={`Nota do episódio ${ep.number}`} />
       </div>
       {open && (
-        <div className="flex gap-2 px-3 pb-3 pl-16">
+        <div className="flex gap-2 px-3 pb-3 sm:pl-16">
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Comentário sobre o episódio"
-            className="flex-1 border border-line px-2 py-1 text-sm text-ink"
+            className="min-w-0 flex-1 border border-line px-2 py-1 text-sm text-ink"
           />
           <button
             onClick={() => startNote(() => updateEpisodeNote(ep.id, note))}
@@ -324,7 +327,7 @@ function ArcsSection({
         </div>
         <div className="flex items-center gap-3">
           {arcs.length > 1 && (
-            <span className="flex gap-2 text-sm text-faint">
+            <span className="flex items-center gap-3 text-sm text-faint sm:gap-2">
               Ordenar:
               <button onClick={() => setSort("ordem")} className={sort === "ordem" ? "text-accent" : "hover:text-ink"}>história</button>
               <button onClick={() => setSort("nota")} className={sort === "nota" ? "text-accent" : "hover:text-ink"}>nota</button>
@@ -373,7 +376,7 @@ function ArcsSection({
               />
             </li>
           ) : (
-            <li key={arc.id} className="flex items-center gap-4 paper px-4 py-3">
+            <li key={arc.id} className="flex items-center gap-3 paper px-3 py-3 sm:gap-4 sm:px-4">
               {sort === "nota" && <span className="w-6 text-sm font-semibold text-faint">{i + 1}</span>}
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-bold text-ink">{arc.name}</p>

@@ -93,7 +93,7 @@ async function Results({ searchParams }: { searchParams: SP }) {
               {[formatLabel(m.format), year, count, m.averageScore != null ? `média ${(m.averageScore / 10).toFixed(1).replace(".", ",")}` : ""].filter(Boolean).join(", ")}
             </p>
             {localId ? (
-              <Link href={`/obra/${localId}`} className="mt-2 block bg-coal py-1.5 text-center text-sm font-semibold text-white">
+              <Link href={`/obra/${localId}`} className="mt-2 block bg-coal py-1.5 max-sm:py-2.5 text-center text-sm font-semibold text-white">
                 Já está na biblioteca
               </Link>
             ) : (

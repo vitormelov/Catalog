@@ -15,7 +15,7 @@ export function AddButton({ anilistId, type }: { anilistId: number; type: string
 
   return (
     <div className="mt-2">
-      <div className="flex gap-1">
+      <div className="grid grid-cols-2 gap-1 sm:flex">
         {options.map(([value, label]) => (
           <button
             key={value}
@@ -31,7 +31,7 @@ export function AddButton({ anilistId, type }: { anilistId: number; type: string
                 }
               })
             }
-            className="flex-1 border border-line px-1 py-1 text-[13px] text-soft hover:border-accent hover:text-accent disabled:opacity-50"
+            className="label flex-1 border max-sm:first:col-span-2 border-line px-1 py-1 text-[13px] text-soft hover:border-accent hover:text-accent disabled:opacity-50"
           >
             {pending ? "…" : label}
           </button>

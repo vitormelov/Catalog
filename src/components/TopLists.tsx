@@ -23,14 +23,14 @@ export async function TopEpisodes({ userId, obraId, hrefs, empty }: Props) {
     <ol className="space-y-2">
       {eps.map((e, i) => (
         <li key={e.id}>
-          <Link href={hrefs?.get(e.media.id) ?? `/obra/${e.media.id}`} className="flex items-center gap-4 paper p-2 pr-4 hover:border-ink">
-            <span className={`font-display w-12 text-center text-2xl ${i < 3 ? "text-accent" : "text-faint"}`}>{i + 1}</span>
-            <div className="relative h-14 w-24 shrink-0 overflow-hidden bg-hole">
+          <Link href={hrefs?.get(e.media.id) ?? `/obra/${e.media.id}`} className="flex items-center gap-3 paper p-2 pr-3 sm:gap-4 sm:pr-4 hover:border-ink">
+            <span className={`font-display w-7 shrink-0 text-center text-xl sm:w-12 sm:text-2xl ${i < 3 ? "text-accent" : "text-faint"}`}>{i + 1}</span>
+            <div className="relative h-10 w-16 sm:h-14 sm:w-24 shrink-0 overflow-hidden bg-hole">
               {e.thumbnail && <Image src={e.thumbnail} alt="" fill sizes="96px" className="object-cover" />}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-ink">{e.title ?? `Episódio ${e.number}`}</p>
-              <p className="truncate text-sm text-faint">{e.media.title} · ep {e.number}</p>
+              <p className="line-clamp-2 text-sm font-semibold text-ink sm:line-clamp-1">{e.title ?? `Episódio ${e.number}`}</p>
+              <p className="truncate text-sm text-faint">ep {e.number} · {e.media.title}</p>
               {e.note && <p className="truncate text-sm text-soft">“{e.note}”</p>}
             </div>
             <span className={`font-display text-2xl ${scoreColor(e.score)}`}>{e.score!.toFixed(1).replace(".", ",")}</span>
@@ -66,13 +66,13 @@ export async function TopArcs({ userId, obraId, hrefs, empty }: Props) {
     <ol className="space-y-2">
       {rows.map(({ a, avg, final }, i) => (
         <li key={a.id}>
-          <Link href={hrefs?.get(a.media.id) ?? `/obra/${a.media.id}`} className="flex items-center gap-4 paper p-2 pr-4 hover:border-ink">
-            <span className={`font-display w-12 text-center text-2xl ${i < 3 ? "text-accent" : "text-faint"}`}>{i + 1}</span>
+          <Link href={hrefs?.get(a.media.id) ?? `/obra/${a.media.id}`} className="flex items-center gap-3 paper p-2 pr-3 sm:gap-4 sm:pr-4 hover:border-ink">
+            <span className={`font-display w-7 shrink-0 text-center text-xl sm:w-12 sm:text-2xl ${i < 3 ? "text-accent" : "text-faint"}`}>{i + 1}</span>
             <div className="relative h-14 w-10 shrink-0 overflow-hidden bg-hole">
               {a.media.coverImage && <Image src={a.media.coverImage} alt="" fill sizes="40px" className="object-cover" />}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-ink">{a.name}</p>
+              <p className="line-clamp-2 text-sm font-semibold text-ink sm:line-clamp-1">{a.name}</p>
               <p className="truncate text-sm text-faint">
                 {a.media.title} · {a.media.type === "ANIME" ? "eps" : "caps"} {a.start}–{a.end}
                 {a.score != null && avg != null && ` · média eps ${avg.toFixed(2).replace(".", ",")}`}

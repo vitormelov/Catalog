@@ -15,7 +15,7 @@ type Props = {
   favorite?: boolean;
 };
 
-export const SHELF_GRID = "shelf grid grid-cols-2 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
+export const SHELF_GRID = "shelf grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
 
 export function MediaCard({ href, title, cover, color, status, type, score, progressText, favorite }: Props) {
   const gold = isMasterpiece(score);

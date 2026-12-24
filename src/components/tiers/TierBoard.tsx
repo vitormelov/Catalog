@@ -46,22 +46,35 @@ export function TierBoard({ items, trash, large, onPlace }: Props) {
   const step = (by: -1 | 1) => one && onPlace([one.id], one.tier, { id: oneRow[at + by].id, after: by === 1 });
 
   return (
-    <div className="space-y-2">
-      <div className={`flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-soft ${selected.length ? "sticky top-[96px] z-10 bg-night px-3 py-2 sm:top-[68px]" : ""}`}>
+    <div className={`space-y-2 ${selected.length ? "max-lg:pb-24" : ""}`}>
+      <div className={`flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-soft ${selected.length ? "z-10 bg-night px-3 py-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(60px+env(safe-area-inset-bottom))] max-lg:border-t-2 max-lg:border-line lg:sticky lg:top-[68px]" : ""}`}>
         {selected.length ? (
           <>
-            <span className="font-semibold text-ink">{one ? one.name : `${selected.length} marcados`}</span>
+            <span className="truncate font-semibold text-ink max-lg:min-w-0 max-lg:flex-1">{one ? one.name : `${selected.length} marcados`}</span>
             {oneRow.length > 1 && (
               <span className="flex gap-1">
                 <button disabled={at === 0} onClick={() => step(-1)} className="border border-line px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40">← Melhor</button>
                 <button disabled={at === oneRow.length - 1} onClick={() => step(1)} className="border border-line px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40">Pior →</button>
               </span>
             )}
-            <span>Clique numa linha para mover.</span>
+            <span className="max-lg:hidden">Clique numa linha para mover.</span>
+            <span className="flex gap-1.5 max-lg:order-1 max-lg:w-full lg:hidden">
+              {rows.map((t) => (
+                <button
+                  key={t ?? "none"}
+                  onClick={() => drop(t, null)}
+                  aria-label={`Mover para ${tierName(t)}`}
+                  className={`h-11 flex-1 font-bold ${t ? TIER_STYLE[t] : "bg-coal text-white"} ${isRanked(t) ? "text-lg" : "text-[13px] leading-tight"}`}
+                >
+                  {tierName(t)}
+                </button>
+              ))}
+            </span>
             <button onClick={() => setPicked([])} className="ml-auto underline">Desmarcar</button>
           </>
         ) : (
-          <span>Arraste para escolher o tier e a posição: o da esquerda é o melhor. Também dá para marcar vários e clicar na linha.</span>
+          <><span className="lg:hidden">Toque para marcar um ou mais e escolha o tier na barra que aparece embaixo. O da esquerda é o melhor.</span>
+          <span className="max-lg:hidden">Arraste para escolher o tier e a posição: o da esquerda é o melhor. Também dá para marcar vários e clicar na linha.</span></>
         )}
         {trash && untiered.length > 0 && !selected.length && (
           <button onClick={() => onPlace(untiered.map((c) => c.id), TRASH, null)} className="ml-auto border border-line px-3 py-1.5 text-ink hover:border-ink">
@@ -93,7 +106,7 @@ export function TierBoard({ items, trash, large, onPlace }: Props) {
           >
             <button
               aria-label={`Mover marcados para ${tierName(tier)}`}
-              className={`font-display flex w-20 shrink-0 flex-col items-center justify-center ${tier ? TIER_STYLE[tier] : "bg-coal text-white"} ${ranked ? "text-4xl" : "text-base"}`}
+              className={`font-display flex w-20 shrink-0 flex-col items-center justify-center max-sm:w-12 ${tier ? TIER_STYLE[tier] : "bg-coal text-white"} ${ranked ? "text-4xl max-sm:text-3xl" : "text-base max-sm:text-[13px]"}`}
             >
               {tierName(tier)}
               {!ranked && <span className="font-sans text-sm">{list.length}</span>}

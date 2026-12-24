@@ -85,7 +85,7 @@ export function CollectionPanel({ mediaId, title, color, originalVolumes, collec
   const toggle = (v: number) => setSelected((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]));
 
   return (
-    <section id="colecao" className="scroll-mt-20 space-y-4">
+    <section id="colecao" className="scroll-mt-16 lg:scroll-mt-20 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl">Coleção</h2>
@@ -145,7 +145,7 @@ export function CollectionPanel({ mediaId, title, color, originalVolumes, collec
           })}
         </div>
         <p className="mt-2 text-sm text-faint">
-          Clique nos volumes que faltam para selecionar vários e registrar de uma vez.
+          Selecione os volumes que faltam para registrar vários de uma vez.
           {selected.length > 0 && (
             <button onClick={() => setSelected([])} className="ml-2 text-soft hover:text-ink">Limpar seleção</button>
           )}
@@ -194,9 +194,9 @@ export function CollectionPanel({ mediaId, title, color, originalVolumes, collec
       )}
 
       {purchases.length > 0 && (
-        <div className="paper overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b-2 border-ink text-left text-sm text-faint">
+        <div className="paper">
+          <table className="w-full text-sm max-sm:block">
+            <thead className="max-sm:hidden border-b-2 border-ink text-left text-sm text-faint">
               <tr>
                 <th className="px-3 py-2 font-normal">Data</th>
                 <th className="px-3 py-2 font-normal">Item</th>
@@ -206,20 +206,20 @@ export function CollectionPanel({ mediaId, title, color, originalVolumes, collec
                 <th className="px-3 py-2 font-normal" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line max-sm:block">
               {purchases.map((p) => (
-                <tr key={p.id} className={highlight != null && p.volume === highlight ? "bg-mark" : ""}>
-                  <td className="whitespace-nowrap px-3 py-2 text-soft">{fmtDate(p.date)}</td>
-                  <td className="px-3 py-2 text-ink">
+                <tr key={p.id} className={`max-sm:grid max-sm:grid-cols-[auto_1fr_auto] max-sm:items-center max-sm:py-1 ${highlight != null && p.volume === highlight ? "bg-mark" : ""}`}>
+                  <td className="whitespace-nowrap px-3 py-2 text-soft max-sm:order-2 max-sm:py-0 max-sm:pr-0">{fmtDate(p.date)}</td>
+                  <td className="px-3 py-2 text-ink max-sm:col-span-2 max-sm:py-1 max-sm:text-base max-sm:font-semibold">
                     {p.volume != null ? `Vol. ${p.volume}` : p.label || "Item"}
                     {p.volume != null && p.label && <span className="text-faint"> · {p.label}</span>}
                     {p.condition === "USADO" && <span className="ml-2 bg-hole px-1.5 text-[13px] text-soft">usado</span>}
                     {p.notes && <p className="text-sm text-faint">{p.notes}</p>}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-ink">{money(p.price)}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-faint">{p.coverPrice != null ? money(p.coverPrice) : "—"}</td>
-                  <td className="px-3 py-2 text-soft">{p.store ?? "—"}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-ink max-sm:order-1 max-sm:py-1 max-sm:text-base max-sm:font-semibold">{money(p.price)}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-faint max-sm:hidden">{p.coverPrice != null ? money(p.coverPrice) : "—"}</td>
+                  <td className="px-3 py-2 text-soft max-sm:order-2 max-sm:py-0">{p.store ?? <span className="max-sm:hidden">—</span>}{p.coverPrice != null && <span className="block text-faint sm:hidden">capa {money(p.coverPrice)}</span>}</td>
+                  <td className="px-3 py-2 text-right max-sm:order-2 max-sm:py-0">
                     <button onClick={() => setForm({ mode: "edit", row: p })} className="text-sm text-faint hover:text-ink">Editar</button>
                   </td>
                 </tr>

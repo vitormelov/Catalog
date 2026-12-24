@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo, Dela_Gothic_One } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -16,23 +16,24 @@ export const metadata: Metadata = {
   description: "Notas, tiers e listas de animes e mangás, para comparar com os amigos",
 };
 
+// cover: a barra de baixo ocupa até a borda e respeita a área do gesto do iPhone
+export const viewport: Viewport = { themeColor: "#171b48", viewportFit: "cover" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${archivo.variable} ${dela.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <header className="sticky top-0 z-20 border-b-4 border-sun bg-night">
-          <div className="mx-auto max-w-6xl px-4 sm:flex sm:h-16 sm:items-stretch sm:gap-6">
-            <Link href="/" className="font-display flex h-12 items-center text-[26px] text-white sm:h-full">
+          <div className="mx-auto max-w-6xl flex h-12 items-stretch gap-6 px-4 lg:h-16">
+            <Link href="/" className="font-display flex items-center text-[26px] text-white">
               Catalog
             </Link>
-            <nav className="flex h-11 flex-1 items-stretch overflow-x-auto whitespace-nowrap [scrollbar-width:none] sm:h-full">
-              <Suspense fallback={null}>
-                <Menu />
-              </Suspense>
-            </nav>
+            <Suspense fallback={null}>
+              <Menu />
+            </Suspense>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 lg:py-8">{children}</main>
       </body>
     </html>
   );

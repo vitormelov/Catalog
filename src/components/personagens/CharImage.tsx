@@ -18,12 +18,12 @@ export function Model({ c }: { c: HubCharacter }) {
         src={c.customImage}
         alt={c.name}
         draggable={false}
-        className="h-[480px] w-auto max-w-full object-contain"
+        className="h-[230px] w-auto md:h-[480px] max-w-full object-contain"
       />
     );
   }
   return (
-    <div className="aspect-[29/40] w-[290px] max-w-full overflow-hidden border-[6px] border-white bg-hole">
+    <div className="aspect-[29/40] w-full max-w-[290px] overflow-hidden border-4 md:border-[6px] border-white bg-hole">
       <Portrait c={c} />
     </div>
   );

@@ -34,7 +34,7 @@ export function CharactersStrip({ mediaId, top, total, trash, synced }: { mediaI
             {pending ? "Importando…" : synced ? "Atualizar" : "Importar personagens"}
           </button>
           {total > 0 && (
-            <Link href={`/personagens?obra=${mediaId}`} className="btn px-3 py-1.5 text-sm font-semibold">
+            <Link href={`/personagens?obra=${mediaId}`} className="btn tap px-3 py-1.5 text-sm font-semibold">
               Abrir seleção
             </Link>
           )}

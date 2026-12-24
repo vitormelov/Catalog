@@ -12,7 +12,7 @@ export function TierRows({ items, large }: { items: Item[]; large?: boolean }) {
     <div className="space-y-2">
       {RANKED_TIERS.map((tier) => (
         <div key={tier} className="flex min-h-[92px] overflow-hidden border border-line">
-          <h3 className={`font-display flex w-20 shrink-0 items-center justify-center text-4xl ${TIER_STYLE[tier]}`}>{tier}</h3>
+          <h3 className={`font-display flex w-20 shrink-0 items-center justify-center text-4xl max-sm:w-12 max-sm:text-3xl ${TIER_STYLE[tier]}`}>{tier}</h3>
           <ol className="paper flex flex-1 flex-wrap content-start gap-2 p-2">
             {items.filter((c) => c.tier === tier).sort(byRank).map((c, i) => (
               <li

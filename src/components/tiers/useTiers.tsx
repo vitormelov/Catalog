@@ -48,7 +48,7 @@ export function useTiers<T extends Placement & { name: string }>(
   };
 
   const toast = last && (
-    <div role="status" className="paper fixed bottom-4 left-1/2 z-30 flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-4 border-2 border-coal px-4 py-2.5">
+    <div role="status" className="paper fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-1/2 lg:bottom-4 z-30 flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-4 border-2 border-coal px-4 py-2.5">
       <span>{last.text}</span>
       <button
         onClick={() => {

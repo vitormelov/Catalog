@@ -128,19 +128,19 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
           <button
             key={m}
             onClick={() => setMode(m)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm ${mode === m ? "border-accent text-ink" : "border-transparent text-faint hover:text-soft"}`}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm max-sm:flex-1 max-sm:px-1 max-sm:text-[15px] ${mode === m ? "border-accent text-ink" : "border-transparent text-faint hover:text-soft"}`}
           >
             {label}
           </button>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <select
           value={obra ?? ""}
           onChange={(e) => setObra(e.target.value ? Number(e.target.value) : null)}
           aria-label="Filtrar por obra"
-          className="border border-line bg-hole px-3 py-1.5 text-sm text-ink"
+          className="border border-line bg-hole px-3 py-1.5 text-sm text-ink sm:max-w-64"
         >
           <option value="">Todas as obras</option>
           {obras.map((o) => (
@@ -173,7 +173,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar personagem"
           aria-label="Buscar personagem"
-          className="ml-auto w-56 border border-line bg-hole px-3 py-1.5 text-sm text-ink"
+          className="border max-sm:order-first max-sm:col-span-2 sm:ml-auto sm:w-56 border-line bg-hole px-3 py-1.5 text-sm text-ink"
         />
       </div>
 

@@ -27,7 +27,7 @@ export async function ListCards({ userId, base, empty }: { userId: number; base:
           <p className="text-sm text-accent">{KIND_LABELS[l.kind] ?? l.kind} · {l.items.length} {l.items.length === 1 ? "item" : "itens"}</p>
           <p className="mt-0.5 text-lg font-semibold text-ink group-hover:text-ink">{l.title}</p>
           {l.description && <p className="line-clamp-2 text-sm text-faint">{l.description}</p>}
-          <div className="mt-3 flex gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {previews[li].map((p, i) =>
               p.image ? (
                 <div key={p.key} className="relative h-16 w-12 overflow-hidden border border-line">
@@ -35,7 +35,7 @@ export async function ListCards({ userId, base, empty }: { userId: number; base:
                   <span className="absolute left-0 top-0 sticker px-1 text-[13px] font-bold text-ink">{i + 1}</span>
                 </div>
               ) : (
-                <span key={p.key} className="truncate border border-line px-2 py-1 text-sm text-soft">{i + 1}. {p.title}</span>
+                <span key={p.key} className="max-w-full truncate border border-line px-2 py-1 text-sm text-soft">{i + 1}. {p.title}</span>
               ),
             )}
           </div>

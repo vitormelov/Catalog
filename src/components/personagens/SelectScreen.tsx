@@ -23,6 +23,16 @@ export function SelectScreen({ characters, all, showTrash, selectedId, onSelect,
   const shown = characters.find((c) => c.id === hoverId) ?? selected;
   const isLocked = shown.id === selected.id;
 
+  // no celular a grade rola de lado: traz o selecionado para a vista
+  const gridRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const g = gridRef.current;
+    const el = g?.querySelector('[aria-pressed="true"]');
+    if (!g || !el) return;
+    const a = el.getBoundingClientRect(), b = g.getBoundingClientRect();
+    if (a.left < b.left || a.right > b.right) g.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
+  }, [selected.id]);
+
   // posição geral, na ordem da tier list
   const rankOf = useMemo(() => {
     const ranked = all.filter((c) => isRanked(c.tier)).sort(byRank);
@@ -62,7 +72,7 @@ export function SelectScreen({ characters, all, showTrash, selectedId, onSelect,
   });
 
   return (
-    <div className="screen border-[10px] border-coal">
+    <div className="screen border-[10px] border-coal max-md:-mx-4 max-md:border-x-0">
       {/* Tela */}
       <div className="tone relative overflow-hidden border-b-4 border-sun md:min-h-[560px]">
         {shown.nameNative && (
@@ -70,41 +80,42 @@ export function SelectScreen({ characters, all, showTrash, selectedId, onSelect,
             {shown.nameNative}
           </p>
         )}
-        <div className="relative grid grid-cols-1 md:min-h-[560px] md:grid-cols-2">
-          <div key={`m-${shown.id}`} className="anim-model flex items-center justify-center py-6 lg:pl-14">
+        <div className="relative grid grid-cols-[42%_minmax(0,1fr)] md:min-h-[560px] md:grid-cols-2">
+          <div key={`m-${shown.id}`} className="anim-model flex items-center justify-center py-4 pl-4 md:py-6 md:pl-0 lg:pl-14">
             <Model c={shown} />
           </div>
 
-          <div key={`i-${shown.id}`} className="screen flex flex-col justify-center gap-5 p-5 sm:p-7">
+          <div key={`i-${shown.id}`} className="screen flex flex-col justify-center gap-5 p-5 max-md:contents sm:p-7">
+            <div className="flex flex-col justify-center gap-3 p-4 md:contents">
             <div>
-              <h2 className="font-display text-4xl text-accent [overflow-wrap:anywhere] lg:text-5xl">{shown.name}</h2>
+              <h2 className="font-display text-2xl text-accent md:text-4xl [overflow-wrap:anywhere] lg:text-5xl">{shown.name}</h2>
               {shown.nameNative && <p className="text-soft lg:hidden">{shown.nameNative}</p>}
-              <p className="mt-2 text-sm text-soft">{[...new Set(shown.obras.map((o) => o.title))].join(", ")}</p>
+              <p className="mt-2 line-clamp-3 text-sm text-soft">{[...new Set(shown.obras.map((o) => o.title))].join(", ")}</p>
             </div>
 
             <dl className="grid grid-cols-2 border-y border-line">
               <Stat label="Tier" value={tierName(shown.tier)} className="text-accent" />
               <Stat label="Posição geral" value={rankOf.get(shown.id) ? `${rankOf.get(shown.id)}` : "—"} />
-              
             </dl>
+            </div>
 
             {isLocked ? (
               <Editor c={shown} onUpdate={onUpdate} setTier={setTier} onError={onError} />
             ) : (
-              shown.note && <p className="text-sm italic text-soft">“{shown.note}”</p>
+              shown.note && <p className="text-sm italic text-soft max-md:hidden">“{shown.note}”</p>
             )}
           </div>
         </div>
       </div>
 
       {/* Grade de seleção */}
-      <div className="flex flex-wrap justify-center gap-1.5 px-3 pt-5" onPointerLeave={() => setHoverId(null)}>
+      <div ref={gridRef} className="gap-1.5 px-3 pt-5 max-md:grid max-md:grid-flow-col max-md:grid-rows-3 max-md:justify-start max-md:overflow-x-auto max-md:pb-3 md:flex md:flex-wrap md:justify-center" onPointerLeave={() => setHoverId(null)}>
         {characters.map((c) => {
           const active = c.id === selected.id;
           return (
             <button
               key={c.id}
-              onPointerEnter={() => setHoverId(c.id)}
+              onPointerEnter={(e) => e.pointerType === "mouse" && setHoverId(c.id)}
               onClick={() => {
                 onSelect(c.id);
                 setHoverId(null);
@@ -123,7 +134,8 @@ export function SelectScreen({ characters, all, showTrash, selectedId, onSelect,
           );
         })}
       </div>
-      <p className="px-3 pb-5 pt-4 text-center text-sm text-soft">Passe o mouse para ver, clique para selecionar e editar. Teclado: ← → trocam, S A B C D dão o tier, X joga no lixo.</p>
+      <p className="px-3 pb-4 pt-1 text-center text-sm text-soft md:hidden">Toque para selecionar. Deslize a grade para o lado para ver todos.</p>
+      <p className="px-3 pb-5 pt-4 text-center text-sm text-soft max-md:hidden">Passe o mouse para ver, clique para selecionar e editar. Teclado: ← → trocam, S A B C D dão o tier, X joga no lixo.</p>
     </div>
   );
 }
@@ -139,6 +151,7 @@ function Stat({ label, value, className = "" }: { label: string; value: string; 
 
 function Editor({ c, onUpdate, setTier, onError }: { c: HubCharacter; onUpdate: Props["onUpdate"]; setTier: (t: string) => void; onError: (m: string) => void }) {
   const [note, setNote] = useState(c.note ?? "");
+  const [more, setMore] = useState(false); // no celular, anotação e imagem ficam recolhidas
   const [link, setLink] = useState("");
   const [uploading, setUploading] = useState(false);
   const [imgError, setImgError] = useState<string | null>(null);
@@ -167,14 +180,14 @@ function Editor({ c, onUpdate, setTier, onError }: { c: HubCharacter; onUpdate: 
   const search = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${c.name} ${c.obras[0]?.title ?? ""} full body render png`)}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-md:col-span-2 max-md:border-t max-md:border-line max-md:bg-night max-md:p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1">
+        <div className="flex gap-1 max-md:flex-1">
           {RANKED_TIERS.map((t) => (
             <button
               key={t}
               onClick={() => setTier(t)}
-              className={`h-11 w-11 text-lg font-bold transition ${c.tier === t ? TIER_STYLE[t] : "border border-line text-soft hover:text-ink"}`}
+              className={`h-11 w-11 text-lg max-md:w-auto max-md:flex-1 font-bold transition ${c.tier === t ? TIER_STYLE[t] : "border border-line text-soft hover:text-ink"}`}
               aria-pressed={c.tier === t}
               aria-label={`Tier ${t}`}
             >
@@ -187,9 +200,12 @@ function Editor({ c, onUpdate, setTier, onError }: { c: HubCharacter; onUpdate: 
         </button>
         <button
           onClick={() => onUpdate(c.id, { favorite: !c.favorite })}
-          className={`ml-auto chip ${c.favorite ? "border-accent text-accent" : "border-line text-faint hover:text-soft"}`}
+          className={`chip md:ml-auto ${c.favorite ? "border-accent text-accent" : "border-line text-faint hover:text-soft"}`}
         >
           {c.favorite ? "♥ Favorito" : "♡ Favoritar"}
+        </button>
+        <button onClick={() => setMore(!more)} aria-expanded={more} className="ml-auto text-sm text-soft underline md:hidden">
+          {more ? "Fechar anotação e imagem" : c.note ? "Ver anotação e imagem" : "Anotar ou trocar a imagem"}
         </button>
       </div>
       <textarea
@@ -198,21 +214,21 @@ function Editor({ c, onUpdate, setTier, onError }: { c: HubCharacter; onUpdate: 
         onChange={(e) => setNote(e.target.value)}
         onBlur={() => note !== (c.note ?? "") && onUpdate(c.id, { note })}
         placeholder="Por que esse personagem é bom (ou não)"
-        className="w-full resize-none border border-line bg-mark px-3 py-2 text-sm text-ink"
+        className={`w-full resize-none border border-line bg-mark px-3 py-2 text-sm text-ink ${more ? "" : "max-md:hidden"}`}
       />
-      <div className="space-y-1.5">
+      <div className={`space-y-1.5 ${more ? "" : "max-md:hidden"}`}>
         <p className="text-[13px] text-faint">
           Imagem de corpo inteiro (PNG sem fundo fica melhor) ·{" "}
           <a href={search} target="_blank" rel="noreferrer" className="text-accent hover:text-accent">
             procurar no Google ↗
           </a>
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <input
             value={link}
             onChange={(e) => setLink(e.target.value)}
             placeholder="Cole o link da imagem"
-            className="min-w-0 flex-1 border border-line bg-mark px-2 py-1 text-sm text-ink"
+            className="min-w-0 flex-1 max-sm:basis-full border border-line bg-mark px-2 py-1 text-sm text-ink"
           />
           <button
             disabled={uploading}

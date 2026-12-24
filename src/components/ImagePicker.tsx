@@ -42,7 +42,7 @@ export function ImagePicker({ value, onChange }: { value: string | null; onChang
             }
           }}
           placeholder="Cole o link ou o print (Ctrl+V)"
-          className="min-w-0 flex-1 border border-line px-3 py-2 text-sm text-ink"
+          className="min-w-0 flex-1 max-sm:basis-full border border-line px-3 py-2 text-sm text-ink"
         />
         <button
           type="button"

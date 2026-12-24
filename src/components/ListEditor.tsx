@@ -50,14 +50,14 @@ export function ListEditor({ list, items: serverItems, candidates }: { list: Lis
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/listas" className="text-sm text-faint hover:text-soft">← Listas</Link>
+        <Link href="/listas" className="tap text-sm text-faint hover:text-soft">← Listas</Link>
         {editingHeader ? (
           <HeaderForm list={list} onDone={() => setEditingHeader(false)} />
         ) : (
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-sm text-accent">{list.kindLabel} · {items.length} {items.length === 1 ? "item" : "itens"}</p>
-              <h1 className="font-display text-5xl leading-none text-ink">{list.title}</h1>
+              <h1 className="font-display text-3xl text-ink [overflow-wrap:anywhere] sm:text-5xl">{list.title}</h1>
               {list.description && <p className="mt-1 text-sm text-soft">{list.description}</p>}
             </div>
             <button onClick={() => setEditingHeader(true)} className="text-sm text-faint hover:text-ink">Editar lista</button>
@@ -74,7 +74,7 @@ export function ListEditor({ list, items: serverItems, candidates }: { list: Lis
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <section>
           {items.length === 0 ? (
-            <p className="border border-dashed border-line p-10 text-center text-sm text-faint">Adicione itens pelo painel ao lado.</p>
+            <p className="border border-dashed border-line p-10 text-center text-sm text-faint">Adicione itens em “Adicionar”.</p>
           ) : (
             <ol className="space-y-2">
               {items.map((it, i) => (
@@ -96,14 +96,14 @@ export function ListEditor({ list, items: serverItems, candidates }: { list: Lis
                     setDragId(null);
                     setOverId(null);
                   }}
-                  className={`flex items-center gap-3 border paper p-2 pr-3 transition ${
+                  className={`flex items-center gap-2 border paper p-2 sm:gap-3 sm:pr-3 transition ${
  overId === it.id && dragId !== it.id ? "border-accent" : "border-line"
  } ${dragId === it.id ? "opacity-40" : ""}`}
                 >
-                  <span className="cursor-grab select-none px-1 text-faint active:cursor-grabbing" aria-hidden>⋮⋮</span>
-                  <span className={`font-display w-10 text-center text-3xl ${i < 3 ? "text-accent" : "text-faint"}`}>{i + 1}</span>
+                  <span className="cursor-grab select-none px-1 text-faint max-sm:hidden pointer-coarse:hidden active:cursor-grabbing" aria-hidden>⋮⋮</span>
+                  <span className={`font-display w-7 shrink-0 text-center text-xl sm:w-10 sm:text-3xl ${i < 3 ? "text-accent" : "text-faint"}`}>{i + 1}</span>
                   {list.kind !== "FREE" && (
-                    <div className={`shrink-0 overflow-hidden bg-hole ${list.kind === "EPISODE" || list.kind === "SCENE" ? "h-12 w-20" : "h-14 w-10"}`}>
+                    <div className={`shrink-0 overflow-hidden bg-hole ${list.kind === "EPISODE" || list.kind === "SCENE" ? "h-9 w-14 sm:h-12 sm:w-20" : "h-14 w-10"}`}>
                       {it.image && <img src={it.image} alt="" draggable={false} className="h-full w-full object-cover" />}
                     </div>
                   )}
@@ -111,13 +111,13 @@ export function ListEditor({ list, items: serverItems, candidates }: { list: Lis
                   {it.tier && <TierTag tier={it.tier} />}
                   {it.score != null && <span className={`text-lg font-semibold tabular-nums ${scoreColor(it.score)}`}>{it.score.toFixed(1).replace(".", ",")}</span>}
                   <div className="flex flex-col">
-                    <button onClick={() => move(i, i - 1)} disabled={i === 0 || pending} aria-label="Subir" className="px-1 text-sm text-faint hover:text-ink disabled:opacity-20">▲</button>
-                    <button onClick={() => move(i, i + 1)} disabled={i === items.length - 1 || pending} aria-label="Descer" className="px-1 text-sm text-faint hover:text-ink disabled:opacity-20">▼</button>
+                    <button onClick={() => move(i, i - 1)} disabled={i === 0 || pending} aria-label="Subir" className="px-1 text-sm text-faint hover:text-ink disabled:opacity-20 max-sm:w-10 max-sm:text-base max-sm:text-ink">▲</button>
+                    <button onClick={() => move(i, i + 1)} disabled={i === items.length - 1 || pending} aria-label="Descer" className="px-1 text-sm text-faint hover:text-ink disabled:opacity-20 max-sm:w-10 max-sm:text-base max-sm:text-ink">▼</button>
                   </div>
                   <button
                     onClick={() => start(async () => { await removeListItem(it.id); })}
                     aria-label={`Tirar ${it.title} da lista`}
-                    className="px-1 text-lg leading-none text-faint hover:text-danger"
+                    className="px-1 text-lg leading-none text-faint hover:text-danger max-sm:w-8 max-sm:text-2xl"
                   >
                     ×
                   </button>
@@ -125,7 +125,7 @@ export function ListEditor({ list, items: serverItems, candidates }: { list: Lis
               ))}
             </ol>
           )}
-          {items.length > 1 && <p className="mt-2 text-sm text-faint">Arraste pelos pontinhos ou use ▲ ▼ para reordenar.</p>}
+          {items.length > 1 && <p className="mt-2 text-sm text-faint"><span className="max-sm:hidden pointer-coarse:hidden">Arraste pelos pontinhos ou use </span><span className="sm:not-pointer-coarse:hidden">Use </span>▲ ▼ para reordenar.</p>}
         </section>
 
         <aside className="space-y-3">
@@ -163,7 +163,7 @@ function ItemBody({ item, isFree }: { item: Item; isFree: boolean }) {
 
   return (
     <button onClick={() => setEditing(true)} className="min-w-0 flex-1 text-left" title="Clique para comentar">
-      <p className="truncate text-sm font-semibold text-ink">{item.title}</p>
+      <p className="line-clamp-2 text-sm font-semibold text-ink sm:line-clamp-1">{item.title}</p>
       {item.subtitle && <p className="truncate text-sm text-faint">{item.subtitle}</p>}
       {item.comment ? <p className="truncate text-sm italic text-soft">“{item.comment}”</p> : <p className="text-[13px] text-faint">+ comentário</p>}
     </button>
@@ -207,12 +207,12 @@ function Picker({ listId, candidates, taken, kind }: { listId: number; candidate
         aria-label="Buscar item"
         className="w-full border border-line px-3 py-2 text-sm text-ink"
       />
-      <div className="flex gap-2 text-sm text-faint">
+      <div className="flex items-center gap-3 text-sm text-faint sm:gap-2">
         Ordenar:
         <button onClick={() => setSort("nota")} className={sort === "nota" ? "text-accent" : "hover:text-ink"}>{kind === "CHARACTER" ? "tier" : "sua nota"}</button>
         <button onClick={() => setSort("nome")} className={sort === "nome" ? "text-accent" : "hover:text-ink"}>nome</button>
       </div>
-      <ul className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
+      <ul className="max-h-[520px] space-y-1 overflow-y-auto pr-1 max-sm:max-h-[60vh]">
         {results.map((c) => (
           <li key={c.refId}>
             <button

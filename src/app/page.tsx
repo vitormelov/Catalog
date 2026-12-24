@@ -1,3 +1,4 @@
+import { ScrollRow } from "@/components/ScrollRow";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CardGridSkeleton, MediaCard, SHELF_GRID } from "@/components/MediaCard";
@@ -79,22 +80,26 @@ async function Library({ searchParams }: { searchParams: SP }) {
 
       <Tabs tabs={MODES.map(([m, label]) => ({ href: qs({ modo: m }), label, on: mode === m }))} />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-sm:gap-y-0">
+        <div className="flex max-sm:w-full">
         <Link href={qs({ tipo: undefined })} className={chip(!type)}>Tudo</Link>
         <Link href={qs({ tipo: "ANIME" })} className={chip(type === "ANIME")}>Animes</Link>
         <Link href={qs({ tipo: "MANGA" })} className={chip(type === "MANGA")}>Mangás</Link>
-        <span className="mx-2 h-4 w-px bg-hole" />
+        </div>
+        <span className="mx-2 h-4 w-px bg-hole max-sm:hidden" />
+        <ScrollRow className="max-sm:w-full">
         <Link href={qs({ status: undefined })} className={chip(!st)}>Qualquer status</Link>
         {STATUSES.filter((s) => !mode || s !== "PLANNING").map((s) => (
           <Link key={s} href={qs({ status: s })} className={chip(st === s)}>
             {type ? statusLabel(s, type) : s === "CURRENT" ? "Em andamento" : s === "PLANNING" ? "Planejado" : statusLabel(s, "ANIME")}
           </Link>
         ))}
-        {!mode && <span className="ml-auto flex gap-2 text-sm text-faint">
+        </ScrollRow>
+        {!mode && <span className="flex items-center gap-3 text-sm text-faint max-sm:px-3 sm:ml-auto sm:gap-2">
           Ordenar:
-          <Link href={qs({ ordem: undefined })} className={sort === "recentes" ? "text-accent" : "hover:text-ink"}>recentes</Link>
-          <Link href={qs({ ordem: "nota" })} className={sort === "nota" ? "text-accent" : "hover:text-ink"}>nota</Link>
-          <Link href={qs({ ordem: "titulo" })} className={sort === "titulo" ? "text-accent" : "hover:text-ink"}>título</Link>
+          <Link href={qs({ ordem: undefined })} className={`tap ${sort === "recentes" ? "text-accent" : "hover:text-ink"}`}>recentes</Link>
+          <Link href={qs({ ordem: "nota" })} className={`tap ${sort === "nota" ? "text-accent" : "hover:text-ink"}`}>nota</Link>
+          <Link href={qs({ ordem: "titulo" })} className={`tap ${sort === "titulo" ? "text-accent" : "hover:text-ink"}`}>título</Link>
         </span>}
       </div>
 

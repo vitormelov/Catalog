@@ -1,16 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useChartWidth } from "./useChartWidth";
 import type { ArcLike } from "@/lib/arcs";
 
 type Ep = { number: number; title: string | null; score: number | null };
 
-const W = 900;
 const H = 220;
 const PAD = { l: 28, r: 8, t: 22, b: 22 };
 
 export function ScoreChart({ episodes, arcs }: { episodes: Ep[]; arcs: ArcLike[] }) {
   const ref = useRef<SVGSVGElement>(null);
+  const { ref: box, width: W, narrow } = useChartWidth(900);
   const [hover, setHover] = useState<Ep | null>(null);
   const rated = episodes.filter((e) => e.score != null);
   if (episodes.length === 0) return null;
@@ -47,13 +48,14 @@ export function ScoreChart({ episodes, arcs }: { episodes: Ep[]; arcs: ArcLike[]
   const showDots = rated.length <= 80;
 
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       <svg
         ref={ref}
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full select-none"
+        className="w-full touch-pan-y select-none"
+        onPointerDown={onMove}
         onPointerMove={onMove}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
         role="img"
         aria-label="Sua nota por episódio"
       >
@@ -105,8 +107,8 @@ export function ScoreChart({ episodes, arcs }: { episodes: Ep[]; arcs: ArcLike[]
       </svg>
       {hover && (
         <div
-          className="pointer-events-none absolute top-2 z-10 max-w-64 -translate-x-1/2 border-2 border-coal bg-white px-3 py-2 text-sm"
-          style={{ left: `${Math.min(85, Math.max(15, (x(hover.number) / W) * 100))}%` }}
+          className={`pointer-events-none absolute top-2 z-10 ${narrow ? "w-44" : "max-w-64"} -translate-x-1/2 border-2 border-coal bg-white px-3 py-2 text-sm`}
+          style={{ left: `${Math.min(narrow ? 72 : 85, Math.max(narrow ? 28 : 15, (x(hover.number) / W) * 100))}%` }}
         >
           <p className="text-soft">Episódio {hover.number}</p>
           {hover.title && <p className="line-clamp-2 text-ink">{hover.title}</p>}

@@ -53,7 +53,7 @@ body::before {
     linear-gradient(#202763 0%, #33357a 30%, #3b3b8a 50%, #4a4390 74%, #584c92 100%);
 }
 
-body { overflow-x: clip; }
+body { overflow-x: clip; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 /* O cometa só aparece onde sobra espaço ao lado do título */
 @media (min-width: 1024px) {
   body::after {
@@ -111,6 +111,7 @@ body { overflow-x: clip; }
 
   /* Divisória de estante: filtros e abas */
   .chip { padding: 5px 12px; font-size: 14px; font-weight: 600; font-stretch: 85%; color: var(--soft); border-bottom: 3px solid transparent; }
+  .scroll-row[data-more="true"] { mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
   .chip:hover { color: var(--ink); border-color: var(--line); }
   .chip-on, .chip-on:hover { color: var(--ink); border-color: var(--accent); }
 
@@ -128,20 +129,27 @@ body { overflow-x: clip; }
   }
   .group:hover .gold-shine::after { transform: translateX(340%) skewX(-18deg); transition: transform 0.8s ease-out; }
 
-  /* Estante: caixas em pé sobre uma régua de etiquetas contínua */
-  .shelf { overflow: hidden; }
+  /* Estante: cada caixa com a sua própria etiqueta embaixo */
   .shelf > * { display: flex; flex-direction: column; min-width: 0; }
-  .shelf-box { display: flex; margin: 0 12px; }
-  .shelf-edge { position: relative; flex: 1; border-top: 5px solid #fff; border-bottom: 5px solid #9a99c2; }
-  .shelf > :last-child .shelf-edge::after {
-    content: ""; position: absolute; left: 100%; top: -5px; bottom: -5px; width: 100vw;
-    background: #e9e9f6; border-top: 5px solid #fff; border-bottom: 5px solid #9a99c2;
-  }
+  .shelf-box { display: flex; }
+  .shelf-edge { flex: 1; border-bottom: 4px solid #9a99c2; }
+  .gold-label.shelf-edge { border-bottom-color: #c99a2e; }
 
   /* Coleção: volumes como lombadas na prateleira */
   .spines { overflow: hidden; }
   .spine { position: relative; padding: 0 1px; border-bottom: 8px solid #e9e9f6; }
   .spines > :last-child::after { content: ""; position: absolute; left: 100%; bottom: -8px; height: 8px; width: 100vw; background: #e9e9f6; }
+
+  /* colunas encolhem em vez de empurrar a página para o lado */
+  .grid > * { min-width: 0; }
+
+  /* Dedo: alvos maiores */
+  @media (pointer: coarse), (max-width: 639px) {
+    main button, main summary, .tap { min-height: 40px; }
+    .tap, .chip { display: inline-flex; align-items: center; }
+    main summary { padding-block: 9px; }
+    .chip { min-height: 40px; flex-shrink: 0; white-space: nowrap; }
+  }
 
   /* Retícula de mangá */
   .tone { background-image: radial-gradient(#2b3380 1.6px, transparent 1.8px); background-size: 9px 9px; }
@@ -153,6 +161,12 @@ input:not([type="range"]):not([type="file"]), select, textarea {
   color: #221e34;
   border: 1.5px solid #77749c;
   border-radius: 0;
+}
+@layer base { select { max-width: 100%; } }
+@media (pointer: coarse), (max-width: 639px) {
+  /* abaixo de 16px o iPhone dá zoom sozinho ao tocar no campo */
+  input:not([type="range"]):not([type="file"]), select, textarea { font-size: 16px; min-height: 44px; }
+  input[type="range"] { height: 40px; }
 }
 input::placeholder, textarea::placeholder { color: #66637f; }
 input:focus, select:focus, textarea:focus { outline: 3px solid var(--accent); outline-offset: 0; }

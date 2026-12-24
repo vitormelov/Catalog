@@ -88,7 +88,7 @@ export function ScenesBoard({ scenes, obras, initialObra, openNew }: { scenes: S
               <option key={o.id} value={o.id}>{o.title}</option>
             ))}
           </select>
-          <span className="ml-auto flex gap-2 text-sm text-faint">
+          <span className="ml-auto flex items-center gap-3 text-sm sm:gap-2 text-faint">
             Ordenar:
             <button onClick={() => setSort("nota")} className={sort === "nota" ? "text-accent" : "hover:text-ink"}>nota</button>
             <button onClick={() => setSort("recentes")} className={sort === "recentes" ? "text-accent" : "hover:text-ink"}>recentes</button>
