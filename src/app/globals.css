@@ -97,6 +97,9 @@ body { overflow-x: clip; padding-inline: env(safe-area-inset-left) env(safe-area
 
   /* Letreiro: títulos, números de posição e notas */
   .font-display { font-family: var(--font-dela), sans-serif; font-weight: 400; line-height: 1.1; }
+  /* Letreiro do nome: letras brancas com bloco de sombra, como placa de loja */
+  .logo-letters { color: #fff; text-shadow: 0.035em 0.035em 0 #a23a4c, 0.07em 0.07em 0 #a23a4c, 0.1em 0.1em 0 #a23a4c; }
+  .logo-moon { filter: drop-shadow(0 0 0.14em rgb(246 189 148 / 0.75)); }
   .label { font-stretch: 78%; font-weight: 600; }
 
   .btn {

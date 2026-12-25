@@ -13,6 +13,7 @@ export type HubCharacter = {
   note: string | null;
   favorite: boolean;
   position: number;
+  placed: boolean;
   obras: HubObra[];
 };
 

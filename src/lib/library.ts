@@ -45,6 +45,7 @@ export async function loadCharacters(userId: number): Promise<HubCharacter[]> {
       note: mine?.note ?? null,
       favorite: mine?.favorite ?? false,
       position: mine?.position ?? 0,
+      placed: mine?.placed ?? false,
       obras: c.media.map((mc) => ({ ...mc.media, role: mc.role })),
     };
   });

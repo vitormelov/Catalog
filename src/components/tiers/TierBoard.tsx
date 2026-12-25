@@ -9,9 +9,9 @@ import type { Placement, Spot } from "./useTiers";
 
 type Item = Placement & { name: string; image: string | null; gold?: boolean };
 /** `trash`: mostra a linha Lixo (só personagens têm). `large`: capas maiores, com o título inteiro */
-type Props = { items: Item[]; trash?: "hidden" | "shown"; large?: boolean; onPlace: (ids: number[], tier: string | null, spot: Spot) => void };
+type Props = { items: Item[]; trash?: "hidden" | "shown"; large?: boolean; onPlace: (ids: number[], tier: string | null, spot: Spot) => void; /** x1 de quem é novo no tier; com id, ele vai primeiro */ onDuel?: (tier: string, id?: number) => void };
 
-export function TierBoard({ items, trash, large, onPlace }: Props) {
+export function TierBoard({ items, trash, large, onPlace, onDuel }: Props) {
   const showTrash = trash === "shown";
   const rows = [...RANKED_TIERS, null, ...(trash ? [TRASH] : [])];
   const [dragId, setDragId] = useState<number | null>(null);
@@ -47,14 +47,26 @@ export function TierBoard({ items, trash, large, onPlace }: Props) {
 
   return (
     <div className={`space-y-2 ${selected.length ? "max-lg:pb-24" : ""}`}>
-      <div className={`flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-soft ${selected.length ? "z-10 bg-night px-3 py-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(60px+env(safe-area-inset-bottom))] max-lg:border-t-2 max-lg:border-line lg:sticky lg:top-[68px]" : ""}`}>
+      <div className={`flex min-h-11 flex-wrap items-center gap-x-2 gap-y-2 text-sm text-soft sm:gap-x-4 ${selected.length ? "z-10 bg-night px-3 py-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(60px+env(safe-area-inset-bottom))] max-lg:border-t-2 max-lg:border-line lg:sticky lg:top-[68px]" : ""}`}>
         {selected.length ? (
           <>
             <span className="truncate font-semibold text-ink max-lg:min-w-0 max-lg:flex-1">{one ? one.name : `${selected.length} marcados`}</span>
+            {onDuel && one?.tier && !one.placed && oneRow.length > 1 && (
+              <button
+                onClick={() => {
+                  setPicked([]);
+                  onDuel(one.tier!, one.id);
+                }}
+                aria-label="Achar posição no x1"
+                className="btn px-3 py-1.5"
+              >
+                <span className="max-sm:hidden">Achar posição no </span>x1
+              </button>
+            )}
             {oneRow.length > 1 && (
               <span className="flex gap-1">
-                <button disabled={at === 0} onClick={() => step(-1)} className="border border-line px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40">← Melhor</button>
-                <button disabled={at === oneRow.length - 1} onClick={() => step(1)} className="border border-line px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40">Pior →</button>
+                <button disabled={at === 0} onClick={() => step(-1)} aria-label="Melhor" className="border border-line px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40">←<span className="max-sm:hidden"> Melhor</span></button>
+                <button disabled={at === oneRow.length - 1} onClick={() => step(1)} aria-label="Pior" className="border border-line px-3 py-1.5 text-ink hover:border-ink disabled:opacity-40"><span className="max-sm:hidden">Pior </span>→</button>
               </span>
             )}
             <span className="max-lg:hidden">Clique numa linha para mover.</span>
@@ -73,8 +85,8 @@ export function TierBoard({ items, trash, large, onPlace }: Props) {
             <button onClick={() => setPicked([])} className="ml-auto underline">Desmarcar</button>
           </>
         ) : (
-          <><span className="lg:hidden">Toque para marcar um ou mais e escolha o tier na barra que aparece embaixo. O da esquerda é o melhor.</span>
-          <span className="max-lg:hidden">Arraste para escolher o tier e a posição: o da esquerda é o melhor. Também dá para marcar vários e clicar na linha.</span></>
+          <><span className="lg:hidden">Toque para marcar um ou mais e escolha o tier na barra que aparece embaixo. O da esquerda é o melhor.{onDuel && " O x1 ajuda a pôr um tier em ordem."}</span>
+          <span className="max-lg:hidden">Arraste para escolher o tier e a posição: o da esquerda é o melhor. Também dá para marcar vários e clicar na linha.{onDuel && " O x1 ajuda a pôr um tier em ordem."}</span></>
         )}
         {trash && untiered.length > 0 && !selected.length && (
           <button onClick={() => onPlace(untiered.map((c) => c.id), TRASH, null)} className="ml-auto border border-line px-3 py-1.5 text-ink hover:border-ink">
@@ -86,6 +98,7 @@ export function TierBoard({ items, trash, large, onPlace }: Props) {
         const key = tier ?? "none";
         const list = rowOf(tier);
         const ranked = isRanked(tier);
+        const fresh = list.filter((c) => !c.placed).length; // ainda não passaram pelo x1
         const hidden = tier === TRASH && !showTrash; // a linha fica, para receber personagens
         return (
           <div
@@ -104,13 +117,20 @@ export function TierBoard({ items, trash, large, onPlace }: Props) {
             onClick={() => selected.length && drop(tier, null)}
             className={`flex min-h-[92px] overflow-hidden border ${over?.row === key ? "border-accent" : "border-line"} ${selected.length ? "cursor-pointer hover:border-accent" : ""}`}
           >
+            <div className="flex w-20 shrink-0 flex-col max-sm:w-12">
             <button
               aria-label={`Mover marcados para ${tierName(tier)}`}
-              className={`font-display flex w-20 shrink-0 flex-col items-center justify-center max-sm:w-12 ${tier ? TIER_STYLE[tier] : "bg-coal text-white"} ${ranked ? "text-4xl max-sm:text-3xl" : "text-base max-sm:text-[13px]"}`}
+              className={`font-display flex flex-1 flex-col items-center justify-center ${tier ? TIER_STYLE[tier] : "bg-coal text-white"} ${ranked ? "text-4xl max-sm:text-3xl" : "text-base max-sm:text-[13px]"}`}
             >
               {tierName(tier)}
               {!ranked && <span className="font-sans text-sm">{list.length}</span>}
             </button>
+            {onDuel && tier && ranked && list.length > 1 && !selected.length && (
+              <button onClick={() => onDuel(tier)} aria-label={`x1 do tier ${tier}, ${fresh ? `${fresh} para posicionar` : "tudo em ordem"}`} title={fresh ? `${fresh} para posicionar` : "Tudo em ordem"} className="bg-coal py-1 text-sm font-bold text-white hover:bg-white hover:text-coal">
+                x1{fresh === 0 ? " ✓" : fresh < list.length ? ` +${fresh}` : ""}
+              </button>
+            )}
+            </div>
             <div className="paper flex flex-1 flex-wrap content-start p-1">
               {hidden && list.length > 0 && <p className="self-center px-3 text-sm text-soft">Escondidos. Ligue “Mostrar lixo” para ver.</p>}
               {!hidden && list.map((c, i) => {

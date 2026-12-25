@@ -322,15 +322,15 @@ export async function updateCharacter(id: number, u: CharacterUpdate) {
   revalidatePath("/personagens");
 }
 
-/** Grava o tier e a posição de cada personagem mexido */
-export async function placeCharacters(rows: { id: number; tier: string | null; position: number }[]) {
+/** Grava o tier e a posição de cada personagem mexido. `placed`: se já achou o lugar no x1 */
+export async function placeCharacters(rows: { id: number; tier: string | null; position: number; placed?: boolean }[]) {
   const { TIERS } = await import("@/lib/tiers");
   if (rows.some((r) => r.tier != null && !TIERS.includes(r.tier))) throw new Error("Tier inválido.");
   const userId = await myId();
   await db.$transaction(
     rows.map((r) => {
       const key = { userId, characterId: r.id };
-      const data = { tier: r.tier, position: Math.trunc(r.position) || 0 };
+      const data = { tier: r.tier, position: Math.trunc(r.position) || 0, ...(r.placed == null ? {} : { placed: !!r.placed }) };
       return db.characterRating.upsert({ where: { userId_characterId: key }, create: { ...key, ...data }, update: data });
     }),
   );

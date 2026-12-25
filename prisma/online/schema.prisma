@@ -189,6 +189,7 @@ model CharacterRating {
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   tier        String? // S, A, B, C, D ou LIXO (sem importância)
   position    Int       @default(0) // ordem dentro do tier, definida arrastando (menor = melhor)
+  placed      Boolean   @default(false) // já achou o lugar no x1 deste tier: não batalha de novo
   note        String?
   favorite    Boolean   @default(false)
   customImage String? // imagem de corpo inteiro (/api/imagem/...)

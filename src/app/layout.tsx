@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Dela_Gothic_One } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Logo } from "@/components/Logo";
 import { ActiveNav } from "@/components/Nav";
 import { getUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -25,8 +26,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         <header className="sticky top-0 z-20 border-b-4 border-sun bg-night">
           <div className="mx-auto max-w-6xl flex h-12 items-stretch gap-6 px-4 lg:h-16">
-            <Link href="/" className="font-display flex items-center text-[26px] text-white">
-              Catalog
+            <Link href="/" className="flex items-center">
+              <Logo className="text-[25px] lg:text-[30px]" />
             </Link>
             <Suspense fallback={null}>
               <Menu />

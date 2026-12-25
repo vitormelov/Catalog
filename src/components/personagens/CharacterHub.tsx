@@ -6,6 +6,7 @@ import { TRASH } from "@/lib/tiers";
 import type { HubCharacter } from "./types";
 import { SelectScreen } from "./SelectScreen";
 import { RankingView } from "./RankingView";
+import { X1 } from "./X1";
 import { TierBoard } from "../tiers/TierBoard";
 import { useTiers } from "../tiers/useTiers";
 
@@ -38,13 +39,20 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
   const [showTrash, setShowTrash] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
+  const [duel, setDuel] = useState<{ tier: string; id?: number } | null>(null);
+
   const edited = useMemo(() => serverChars.map((c) => (overrides[c.id] ? { ...c, ...overrides[c.id] } : c)), [serverChars, overrides]);
-  const { items: characters, place, toast } = useTiers(edited, {
+  const { items: characters, place, arrange, toast } = useTiers(edited, {
     save: placeCharacters,
     plural: "personagens",
     filtering: () => !!(obra || role || gender || q.trim()),
     onError: setError,
+    onDuel: (id, tier) => openDuel(tier, id),
   });
+  const openDuel = (tier: string, id?: number) => {
+    setDuel({ tier, id });
+    window.scrollTo({ top: 0 });
+  };
 
   const obras = useMemo(() => {
     const m = new Map<number, { id: number; title: string; count: number }>();
@@ -103,6 +111,21 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
         setImportMsg("A AniList não respondeu. Espere um pouco e tente de novo.");
       }
     });
+
+  const errorBox = error && (
+    <p className="border border-danger bg-mark px-3 py-2 text-sm text-danger">
+      {error} <button className="ml-2 underline" onClick={() => setError(null)}>Fechar</button>
+    </p>
+  );
+
+  // o x1 usa o tier inteiro, mesmo com filtro ligado
+  if (duel)
+    return (
+      <div className="space-y-5">
+        {errorBox}
+        <X1 key={`${duel.tier}-${duel.id}`} tier={duel.tier} firstId={duel.id} fighters={characters.filter((c) => c.tier === duel.tier)} onOrder={(ids, placed) => arrange(ids, duel.tier, placed)} onClose={() => setDuel(null)} />
+      </div>
+    );
 
   return (
     <div className="space-y-5">
@@ -177,11 +200,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
         />
       </div>
 
-      {error && (
-        <p className="border border-danger bg-mark px-3 py-2 text-sm text-danger">
-          {error} <button className="ml-2 underline" onClick={() => setError(null)}>Fechar</button>
-        </p>
-      )}
+      {errorBox}
 
       {characters.length === 0 ? (
         <p className="border border-dashed border-line p-12 text-center text-sm text-faint">
@@ -209,7 +228,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
           }}
         />
       ) : (
-        <TierBoard items={matching} trash={showTrash ? "shown" : "hidden"} onPlace={place} />
+        <TierBoard items={matching} trash={showTrash ? "shown" : "hidden"} onPlace={place} onDuel={openDuel} />
       )}
 
       {toast}
