@@ -65,7 +65,7 @@ async function Obra({ params }: { params: Params }) {
       <div className="relative grid grid-cols-[116px_minmax(0,1fr)] gap-x-4 gap-y-5 md:grid-cols-[230px_minmax(0,1fr)] md:gap-8">
         <div className="max-md:contents md:-mt-24">
           <div className="max-md:-mt-12">
-          <CaseCover src={media.coverImage} alt={media.title} color={media.color} sizes="230px" priority gold={isMasterpiece(entry.score)} />
+          <CaseCover src={media.coverImage} alt={media.title} sizes="230px" priority gold={isMasterpiece(entry.score)} />
           </div>
           <div className="flex justify-between gap-4 max-md:order-1 max-md:col-span-2 md:block">
           <a

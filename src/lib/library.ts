@@ -1,13 +1,14 @@
 import type { Work } from "@/components/WorksRanking";
 import type { HubCharacter } from "@/components/personagens/types";
 import { db } from "@/lib/db";
+import { scoreTier } from "@/lib/tiers";
 
 export const loadEntries = (userId: number) => db.entry.findMany({ where: { userId }, include: { media: true } });
 type FullEntry = Awaited<ReturnType<typeof loadEntries>>[number];
 
-/** Só planejada não entra em tier, porque a pessoa ainda não viu; sem tier, as melhores notas vêm primeiro */
+/** Só planejada e sem nota não entra no ranking, porque a pessoa ainda não viu */
 export const rankable = (all: FullEntry[]) =>
-  all.filter((e) => e.status !== "PLANNING" || e.tier != null).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  all.filter((e) => e.status !== "PLANNING" || e.score != null);
 
 export const toWork = (e: FullEntry): Work => ({
   id: e.mediaId,
@@ -15,8 +16,9 @@ export const toWork = (e: FullEntry): Work => ({
   image: e.media.coverImage,
   type: e.media.type,
   score: e.score,
-  tier: e.tier,
+  tier: scoreTier(e.score),
   position: e.position,
+  placed: e.placed,
 });
 
 /** Personagens das obras dessa pessoa, com o tier que ela deu */

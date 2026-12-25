@@ -2,16 +2,26 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
-import { byRank } from "@/lib/tiers";
-import { Portrait } from "./CharImage";
-import { TIER_STYLE, type HubCharacter } from "./types";
+import { byRank, toFight } from "@/lib/tiers";
+import { Portrait } from "../personagens/CharImage";
+import { TIER_STYLE } from "../personagens/types";
+import type { Placement } from "./useTiers";
+
+/** `score`: só obras têm, e só notas iguais se enfrentam */
+export type Fighter = Placement & { name: string; image: string | null; customImage?: string | null; subtitle: string; score?: number | null };
+
+const WORDS = {
+  personagem: { many: "personagens", ask: "Quem fica na frente?", next: "Quando alguém novo entrar neste tier, só ele batalha.", each: "a cada personagem" },
+  obra: { many: "obras", ask: "Qual fica na frente?", next: "Quando outra obra receber uma dessas notas, só ela batalha.", each: "a cada obra" },
+};
 
 type Props = {
+  kind: keyof typeof WORDS;
   tier: string;
   /** Entre os novos, este batalha primeiro */
   firstId?: number;
   /** O tier inteiro, sem filtros */
-  fighters: HubCharacter[];
+  fighters: Fighter[];
   /** Ordem do melhor para o pior; os `placed` primeiros já acharam o lugar */
   onOrder: (ids: number[], placed: number) => void;
   onClose: () => void;
@@ -25,17 +35,30 @@ type Props = {
 type Step = { order: number[]; i: number; lo: number; hi: number; rival: number };
 type Result = "win" | "lose" | "tie";
 
-/** Num tier quase todo novo, começa pelo último já ordenado: se a ordem atual estiver certa, basta uma luta por personagem */
-const begin = (order: number[], i: number): Step => ({ order, i, lo: 0, hi: i, rival: order.length - i > i ? i - 1 : i >> 1 });
+type ScoreOf = (id: number) => number;
 
-function fight(s: Step, r: Result): Step {
+/** Próximo desafiante a partir de `i`. Ele só enfrenta quem tem a mesma nota; quem não tem empate entra direto no lugar */
+function begin(start: number[], i: number, scoreOf: ScoreOf): Step {
+  const order = [...start];
+  for (; i < order.length; i++) {
+    const mine = scoreOf(order[i]);
+    const lo = order.slice(0, i).filter((id) => scoreOf(id) > mine).length;
+    const hi = order.slice(0, i).filter((id) => scoreOf(id) >= mine).length;
+    // num tier quase todo novo, começa pelo último já ordenado: se a ordem atual estiver certa, basta uma luta para cada
+    if (lo < hi) return { order, i, lo, hi, rival: order.length - i > i ? hi - 1 : (lo + hi) >> 1 };
+    order.splice(lo, 0, ...order.splice(i, 1));
+  }
+  return { order, i, lo: 0, hi: 0, rival: 0 };
+}
+
+function fight(s: Step, r: Result, scoreOf: ScoreOf): Step {
   // empate: fica logo abaixo do rival
   const lo = r === "win" ? s.lo : s.rival + 1;
   const hi = r === "win" ? s.rival : r === "tie" ? s.rival + 1 : s.hi;
   if (lo < hi) return { ...s, lo, hi, rival: (lo + hi) >> 1 };
   const order = [...s.order];
   order.splice(lo, 0, ...order.splice(s.i, 1));
-  return begin(order, s.i + 1);
+  return begin(order, s.i + 1, scoreOf);
 }
 
 // ao parar no meio de um personagem, este navegador lembra a luta exata, para não repetir as que ele já fez
@@ -51,26 +74,30 @@ function resume(tier: string, from: Step): Step {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? "null");
     const same = p?.tier === tier && p.i === from.i && p.order.length === from.order.length && from.order.every((id, n) => p.order[n] === id);
-    const valid = same && 0 <= p.lo && p.lo <= p.rival && p.rival < p.hi && p.hi <= p.i;
+    const valid = same && from.lo <= p.lo && p.lo <= p.rival && p.rival < p.hi && p.hi <= from.hi;
     return valid ? { ...from, lo: p.lo, hi: p.hi, rival: p.rival } : from;
   } catch {
     return from;
   }
 }
 
-function firstStep(fighters: HubCharacter[], firstId?: number): Step {
+function firstStep(fighters: Fighter[], scoreOf: ScoreOf, firstId?: number): Step {
   const sorted = [...fighters].sort(byRank);
   const known = sorted.filter((c) => c.placed);
   const fresh = sorted.filter((c) => !c.placed).sort((a, b) => Number(b.id === firstId) - Number(a.id === firstId));
-  return begin([...known, ...fresh].map((c) => c.id), Math.max(1, known.length));
+  return begin([...known, ...fresh].map((c) => c.id), known.length, scoreOf);
 }
 
-export function X1({ tier, firstId, fighters, onOrder, onClose }: Props) {
-  const [history, setHistory] = useState<Step[]>(() => [resume(tier, firstStep(fighters, firstId))]);
+export function X1({ kind, tier, firstId, fighters, onOrder, onClose }: Props) {
+  const words = WORDS[kind];
+  const byId = new Map(fighters.map((c) => [c.id, c]));
+  const scoreOf = (id: number) => byId.get(id)?.score ?? 0;
+  const slot = `${kind}:${tier}`;
+  const [history, setHistory] = useState<Step[]>(() => [resume(slot, firstStep(fighters, scoreOf, firstId))]);
   const s = history[history.length - 1];
   const total = s.order.length;
   const done = s.i >= total;
-  const byId = new Map(fighters.map((c) => [c.id, c]));
+  const waiting = toFight(s.order.map((id, n) => ({ placed: n < s.i, score: scoreOf(id) })));
   const challenger = done ? undefined : byId.get(s.order[s.i]);
   const rival = done ? undefined : byId.get(s.order[s.rival]);
   // no pior caso, sobra o lado maior a cada luta
@@ -78,12 +105,12 @@ export function X1({ tier, firstId, fighters, onOrder, onClose }: Props) {
 
   const go = (next: Step, steps: Step[]) => {
     setHistory(steps);
-    pause(tier, next);
+    pause(slot, next);
     if (next.i !== s.i) onOrder(next.order, next.i);
   };
   const choose = (r: Result) => {
     if (done) return;
-    const next = fight(s, r);
+    const next = fight(s, r, scoreOf);
     go(next, [...history, next]);
   };
   const back = () => history.length > 1 && go(history[history.length - 2], history.slice(0, -1));
@@ -111,7 +138,7 @@ export function X1({ tier, firstId, fighters, onOrder, onClose }: Props) {
         </h2>
         {!done && (
           <p className="text-sm text-soft max-sm:order-1 max-sm:w-full">
-            {total - s.i === 1 ? "Falta 1 personagem" : `Faltam ${total - s.i} personagens`}, {left === 1 ? "1 luta" : `até ${left} lutas`} para este
+            {waiting === 1 ? `Falta 1 ${kind}` : `Faltam ${waiting} ${words.many}`}, {left === 1 ? "1 luta" : `até ${left} lutas`} nesta vez
           </p>
         )}
         <button onClick={onClose} className="ml-auto border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink">
@@ -124,10 +151,10 @@ export function X1({ tier, firstId, fighters, onOrder, onClose }: Props) {
 
       {challenger && rival ? (
         <>
-          <p className="px-4 pt-4 text-center text-lg font-semibold">Quem fica na frente?</p>
+          <p className="px-4 pt-4 text-center text-lg font-semibold">{words.ask}</p>
           <div className="tone relative mt-3 grid grid-cols-2 gap-3 px-3 py-5 sm:gap-14 sm:px-10">
-            <Fighter key={`c${challenger.id}`} c={challenger} onPick={() => choose("win")} />
-            <Fighter key={`r${rival.id}`} c={rival} onPick={() => choose("lose")} />
+            <Card key={`c${challenger.id}`} c={challenger} onPick={() => choose("win")} />
+            <Card key={`r${rival.id}`} c={rival} onPick={() => choose("lose")} />
             <span aria-hidden className="font-display pointer-events-none absolute left-1/2 top-[110px] -translate-x-1/2 bg-sun px-2 py-1 text-xl text-coal sm:top-[190px] sm:text-3xl">VS</span>
           </div>
           <div className="flex flex-wrap justify-center gap-2 px-4 py-4">
@@ -135,14 +162,14 @@ export function X1({ tier, firstId, fighters, onOrder, onClose }: Props) {
             <button onClick={() => choose("tie")} className="border border-line px-4 py-2 text-sm font-semibold text-ink hover:border-ink">Tanto faz</button>
           </div>
           <p className="px-4 pb-4 text-center text-sm text-soft">
-            A posição é salva a cada personagem. Você pode parar e continuar depois.
+            A posição é salva {words.each}. Você pode parar e continuar depois.
             <span className="pointer-coarse:hidden"> Teclado: ← → escolhem, ↓ tanto faz.</span>
           </p>
         </>
       ) : (
         <div className="px-4 py-6">
           <p className="text-center text-lg font-semibold">Tier {tier} em ordem</p>
-          <p className="mt-1 text-center text-sm text-soft">Quando alguém novo entrar neste tier, só ele batalha.</p>
+          <p className="mt-1 text-center text-sm text-soft">{words.next}</p>
           <ol className="mt-5 flex flex-wrap justify-center gap-2">
             {s.order.map((id, i) => {
               const c = byId.get(id);
@@ -156,7 +183,7 @@ export function X1({ tier, firstId, fighters, onOrder, onClose }: Props) {
           </ol>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             {history.length > 1 && <button onClick={back} className="px-3 py-2 text-sm text-soft underline">Voltar uma luta</button>}
-            <button onClick={() => setHistory([begin(s.order, 1)])} className="px-3 py-2 text-sm text-soft underline">Refazer o tier do zero</button>
+            <button onClick={() => setHistory([begin(s.order, 0, scoreOf)])} className="px-3 py-2 text-sm text-soft underline">Refazer o tier do zero</button>
           </div>
         </div>
       )}
@@ -164,7 +191,7 @@ export function X1({ tier, firstId, fighters, onOrder, onClose }: Props) {
   );
 }
 
-function Fighter({ c, onPick }: { c: HubCharacter; onPick: () => void }) {
+function Card({ c, onPick }: { c: Fighter; onPick: () => void }) {
   return (
     <button onClick={onPick} aria-label={`${c.name} fica na frente`} className="anim-model group flex min-w-0 flex-col items-center text-center">
       <span className={`flex h-[230px] w-full items-center justify-center sm:h-[380px] ${c.customImage ? "" : "max-w-[290px]"}`}>
@@ -177,7 +204,7 @@ function Fighter({ c, onPick }: { c: HubCharacter; onPick: () => void }) {
         )}
       </span>
       <span className="font-display mt-3 text-xl text-accent [overflow-wrap:anywhere] group-hover:underline sm:text-3xl">{c.name}</span>
-      <span className="mt-1 line-clamp-2 text-sm text-soft">{[...new Set(c.obras.map((o) => o.title))].join(", ")}</span>
+      <span className="mt-1 line-clamp-2 text-sm text-soft">{c.subtitle}</span>
     </button>
   );
 }

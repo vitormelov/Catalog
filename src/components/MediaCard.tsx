@@ -7,7 +7,6 @@ type Props = {
   href: string;
   title: string;
   cover: string | null;
-  color?: string | null;
   status: string;
   type: string;
   score?: number | null;
@@ -17,15 +16,15 @@ type Props = {
 
 export const SHELF_GRID = "shelf grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
 
-export function MediaCard({ href, title, cover, color, status, type, score, progressText, favorite }: Props) {
+export function MediaCard({ href, title, cover, status, type, score, progressText, favorite }: Props) {
   const gold = isMasterpiece(score);
   return (
     <Link href={href} className="group">
       <div className="shelf-box pt-4 transition-transform duration-150 group-hover:-translate-y-2">
-        <CaseCover src={cover} alt={title} color={color} gold={gold} sizes="(max-width: 640px) 50vw, 220px">
+        <CaseCover src={cover} alt={title} gold={gold} sizes="(max-width: 640px) 50vw, 220px">
           {gold && <StarScore size={72} className="absolute -right-2.5 -top-3.5" />}
           {score != null && !gold && (
-            <span className="sticker absolute -right-2 -top-3 flex h-12 w-12 -rotate-6 items-center justify-center rounded-full text-[17px]">
+            <span className="sticker absolute -right-2 -top-3 flex h-12 w-12 -rotate-6 items-center justify-center rounded-full pb-[0.21em] text-[17px]">
               {score.toFixed(1).replace(".", ",")}
             </span>
           )}

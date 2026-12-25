@@ -4,7 +4,7 @@ import { isMasterpiece, scoreName } from "@/lib/labels";
 import { TIER_STYLE } from "./personagens/types";
 import { StarScore } from "./StarScore";
 
-export type Work = { id: number; name: string; image: string | null; type: string; score: number | null; tier: string | null; position: number };
+export type Work = { id: number; name: string; image: string | null; type: string; score: number | null; tier: string | null; position: number; placed?: boolean };
 
 /** Obras em ordem, da melhor para a pior. `hrefs`: para onde cada uma leva, quando não é a sua página da obra */
 export function WorksRanking({ works, hrefs }: { works: Work[]; hrefs?: Map<number, string> }) {

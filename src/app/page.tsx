@@ -112,7 +112,8 @@ async function Library({ searchParams }: { searchParams: SP }) {
           </Link>
         </div>
       ) : mode ? (
-        <WorksTiers mode={mode} works={ranking.map(toWork)} visible={ranking.filter((e) => entries.includes(e)).map((e) => e.mediaId)} />
+        // ao mudar uma nota, começa de novo com as posições do servidor
+        <WorksTiers key={all.map((e) => `${e.mediaId}:${e.score}`).join()} mode={mode} works={ranking.map(toWork)} visible={ranking.filter((e) => entries.includes(e)).map((e) => e.mediaId)} />
       ) : entries.length === 0 ? (
         <p className="py-12 text-center text-sm text-faint">Nenhuma obra com esse filtro.</p>
       ) : (
@@ -126,7 +127,6 @@ async function Library({ searchParams }: { searchParams: SP }) {
                 href={`/obra/${e.media.id}`}
                 title={e.media.title}
                 cover={e.media.coverImage}
-                color={e.media.color}
                 type={e.media.type}
                 status={e.status}
                 score={e.score}

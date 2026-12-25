@@ -6,9 +6,9 @@ import { TRASH } from "@/lib/tiers";
 import type { HubCharacter } from "./types";
 import { SelectScreen } from "./SelectScreen";
 import { RankingView } from "./RankingView";
-import { X1 } from "./X1";
 import { TierBoard } from "../tiers/TierBoard";
 import { useTiers } from "../tiers/useTiers";
+import { X1 } from "../tiers/X1";
 
 const MODES = [
   ["selecao", "Seleção"],
@@ -123,7 +123,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
     return (
       <div className="space-y-5">
         {errorBox}
-        <X1 key={`${duel.tier}-${duel.id}`} tier={duel.tier} firstId={duel.id} fighters={characters.filter((c) => c.tier === duel.tier)} onOrder={(ids, placed) => arrange(ids, duel.tier, placed)} onClose={() => setDuel(null)} />
+        <X1 key={`${duel.tier}-${duel.id}`} kind="personagem" tier={duel.tier} firstId={duel.id} fighters={characters.filter((c) => c.tier === duel.tier).map((c) => ({ ...c, subtitle: [...new Set(c.obras.map((o) => o.title))].join(", ") }))} onOrder={(ids, placed) => arrange(ids, duel.tier, placed)} onClose={() => setDuel(null)} />
       </div>
     );
 

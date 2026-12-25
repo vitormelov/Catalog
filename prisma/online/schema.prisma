@@ -103,8 +103,9 @@ model Entry {
   media           Media     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   status          String    @default("PLANNING") // CURRENT | COMPLETED | PAUSED | DROPPED | PLANNING
   score           Float? // 0 a 10, passo 0.5
-  tier            String? // S, A, B, C, D (tier list de obras)
-  position        Int       @default(0) // ordem dentro do tier (menor = melhor)
+  tier            String? // sem uso: o tier agora sai da nota (scoreTier)
+  position        Int       @default(0) // desempate entre notas iguais (menor = melhor; 0 = ainda sem posição)
+  placed          Boolean   @default(false) // já achou o lugar no x1 com esta nota
   progress        Int       @default(0) // episódios ou capítulos
   progressVolumes Int       @default(0)
   review          String?

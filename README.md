@@ -51,7 +51,7 @@ Para colocar online, veja [PUBLICAR.md](PUBLICAR.md).
 - `src/app/buscar`: busca e adicionar
 - `src/app/obra/[id]`: página da obra com nota, progresso, resenha, episódios e arcos
 - `src/app/rankings`: melhores episódios e arcos de todas as obras
-- `src/app/page.tsx`: Biblioteca, com estante, ranking e tier list de obras (`src/components/tiers` é compartilhado com os personagens)
+- `src/app/page.tsx`: Biblioteca, com estante, ranking e tier list de obras. O tier das obras sai da nota (`scoreTier`), e o x1 desempata notas iguais (`src/components/tiers` é compartilhado com os personagens)
 - `src/app/personagens` e `src/components/personagens`: seleção estilo jogo de luta, ranking, e tier list, onde você arrasta para definir tier e posição. Personagens não têm nota, só tier (S a D) ou Lixo, que os esconde do resto do site
 - `src/app/api/personagens/[id]/imagem`: envio de imagem (arquivo ou link), salva em `uploads/`
 - `src/app/gastos`: painel de gastos (por mês, série, loja, editora)

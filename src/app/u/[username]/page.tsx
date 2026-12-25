@@ -6,7 +6,6 @@ import { Empty, Tabs } from "@/components/Tabs";
 import { TierRows } from "@/components/tiers/TierRows";
 import { TopArcs, TopEpisodes } from "@/components/TopLists";
 import { WorksRanking } from "@/components/WorksRanking";
-import { isMasterpiece } from "@/lib/labels";
 import { loadCharacters, loadEntries, rankable, toWork } from "@/lib/library";
 import { friendLinks, openProfile } from "@/lib/profile";
 import { byRank, isRanked } from "@/lib/tiers";
@@ -68,14 +67,12 @@ async function Perfil({ params, searchParams }: Props) {
 async function Obras({ userId, tier, hrefs }: { userId: number; tier: boolean; hrefs: Map<number, string> }) {
   const works = rankable(await loadEntries(userId)).map(toWork);
   const ranked = works.filter((w) => w.tier != null).sort(byRank);
-  if (tier) return ranked.length ? <TierRows items={ranked.map((w) => ({ ...w, gold: isMasterpiece(w.score) }))} large /> : <Empty text="Nenhuma obra com tier ainda." />;
-  // quem ainda não montou a tier list aparece pela nota
-  const list = ranked.length ? ranked : works.filter((w) => w.score != null);
-  if (!list.length) return <Empty text="Nenhuma obra com nota ou tier ainda." />;
+  if (!ranked.length) return <Empty text="Nenhuma obra com nota ainda." />;
+  if (tier) return <TierRows items={ranked} works hrefs={hrefs} />;
   return (
     <section>
-      <p className="mb-3 text-soft">{ranked.length ? "Na ordem da tier list." : "Na ordem das notas."}</p>
-      <WorksRanking works={list} hrefs={hrefs} />
+      <p className="mb-3 text-soft">Na ordem das notas.</p>
+      <WorksRanking works={ranked} hrefs={hrefs} />
     </section>
   );
 }

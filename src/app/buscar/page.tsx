@@ -85,7 +85,7 @@ async function Results({ searchParams }: { searchParams: SP }) {
         return (
           <div key={m.id}>
             <div className="shelf-box pt-4">
-              <CaseCover src={cover} alt={m.title.romaji} color={m.coverImage.color} />
+              <CaseCover src={cover} alt={m.title.romaji} />
             </div>
             <div className="paper shelf-edge flex flex-col px-3 py-2">
             <p className="line-clamp-2 font-semibold leading-tight text-ink">{m.title.romaji}</p>

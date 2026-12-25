@@ -15,7 +15,7 @@ async function myMedia(id: number) {
   const userId = await myId();
   const entry = await db.entry.findFirst({ where: { userId, mediaId: Number(id) }, include: { media: true } });
   if (!entry) throw new Error("Esta obra não está na sua biblioteca.");
-  return { userId, mediaId: entry.mediaId, media: entry.media, key: { userId_mediaId: { userId, mediaId: entry.mediaId } } };
+  return { userId, mediaId: entry.mediaId, media: entry.media, score: entry.score, key: { userId_mediaId: { userId, mediaId: entry.mediaId } } };
 }
 
 export async function addToLibrary(anilistId: number, status: string) {
@@ -81,7 +81,7 @@ export type EntryUpdate = {
 };
 
 export async function updateEntry(id: number, u: EntryUpdate) {
-  const { mediaId, media, key } = await myMedia(id);
+  const { mediaId, media, key, score: oldScore } = await myMedia(id);
   const max = media.type === "ANIME" ? media.episodes : media.chapters;
   const status = (STATUSES as readonly string[]).includes(u.status) ? u.status : "PLANNING";
   const score = u.score == null ? null : Math.min(10, Math.max(0, Math.round(u.score * 2) / 2));
@@ -97,6 +97,8 @@ export async function updateEntry(id: number, u: EntryUpdate) {
     data: {
       status,
       score,
+      // com outra nota, o desempate antigo não vale mais
+      ...(score === oldScore ? {} : { position: 0, placed: false }),
       progress,
       progressVolumes: Math.max(0, Math.floor(u.progressVolumes || 0)),
       review: u.review.trim() || null,
@@ -337,12 +339,10 @@ export async function placeCharacters(rows: { id: number; tier: string | null; p
   revalidatePath("/personagens");
 }
 
-/** O mesmo para animes e mangás (id = id da obra). SQL direto para não mexer na data de "recentes" */
-export async function placeWorks(rows: { id: number; tier: string | null; position: number }[]) {
-  const { RANKED_TIERS } = await import("@/lib/tiers");
-  if (rows.some((r) => r.tier != null && !(RANKED_TIERS as readonly string[]).includes(r.tier))) throw new Error("Tier inválido.");
+/** Desempate de animes e mangás (id = id da obra); o tier sai da nota. SQL direto para não mexer na data de "recentes" */
+export async function placeWorks(rows: { id: number; position: number; placed?: boolean }[]) {
   const userId = await myId();
-  await db.$transaction(rows.map((r) => db.$executeRaw`UPDATE "Entry" SET "tier" = ${r.tier}, "position" = ${Math.trunc(r.position) || 0} WHERE "userId" = ${userId} AND "mediaId" = ${r.id}`));
+  await db.$transaction(rows.map((r) => db.$executeRaw`UPDATE "Entry" SET "position" = ${Math.trunc(r.position) || 0}, "placed" = ${!!r.placed} WHERE "userId" = ${userId} AND "mediaId" = ${r.id}`));
   revalidatePath("/");
 }
 
