@@ -8,7 +8,7 @@ export default function ListasPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-4xl">Listas</h1>
-        <p className="mt-2 text-soft">Seus tops do jeito que quiser: personagens, obras, episódios, arcos, cenas ou texto livre.</p>
+        <p className="mt-2 text-soft">Seus tops do jeito que quiser: personagens, obras, cenas ou texto livre.</p>
       </div>
       <NewListForm />
       <Suspense fallback={<div className="h-40 animate-pulse bg-hole" />}>

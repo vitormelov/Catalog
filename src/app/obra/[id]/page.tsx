@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
@@ -7,7 +6,6 @@ import { db } from "@/lib/db";
 import { formatLabel, releaseLabel, isMasterpiece } from "@/lib/labels";
 import { CaseCover } from "@/components/CaseCover";
 import { EntryForm } from "@/components/EntryForm";
-import { ObraTracker } from "@/components/ObraTracker";
 import { byRank, TRASH } from "@/lib/tiers";
 import { CharactersStrip } from "@/components/CharactersStrip";
 import { CollectionPanel } from "@/components/CollectionPanel";
@@ -33,8 +31,6 @@ async function Obra({ params }: { params: Params }) {
   const mine = { where: { userId } };
   const media = await db.media.findUnique({ where: { id: mediaId }, include: {
       entries: mine,
-      episodeList: { include: { ratings: mine }, orderBy: { number: "asc" } },
-      arcs: { ...mine, orderBy: { start: "asc" } },
       purchases: { ...mine, orderBy: [{ date: "desc" }, { id: "desc" }] },
       collections: mine,
       characters: { include: { character: { select: { id: true, name: true, image: true, ratings: mine } } } },
@@ -76,9 +72,6 @@ async function Obra({ params }: { params: Params }) {
           >
             Ver na AniList ↗
           </a>
-          <Link href={`/cenas?obra=${media.id}&nova=1`} className="tap block text-center text-accent underline md:mt-2">
-            + Guardar uma cena
-          </Link>
           </div>
         </div>
 
@@ -153,28 +146,6 @@ async function Obra({ params }: { params: Params }) {
           trash={characters.filter((c) => c.tier === TRASH).length}
           synced={!!media.charactersSyncedAt}
           top={characters.filter((c) => c.tier !== TRASH).sort(byRank).slice(0, 20)}
-        />
-      </div>
-
-      <div className="mt-12">
-        <ObraTracker
-          mediaId={media.id}
-          type={media.type}
-          totalEpisodes={media.episodes}
-          totalChapters={media.chapters}
-          syncedAt={media.episodesSyncedAt?.toISOString() ?? null}
-          episodes={media.episodeList.map((e) => ({
-            id: e.id,
-            number: e.number,
-            title: e.title,
-            filler: e.filler,
-            recap: e.recap,
-            malScore: e.malScore,
-            thumbnail: e.thumbnail,
-            score: e.ratings[0]?.score ?? null,
-            note: e.ratings[0]?.note ?? null,
-          }))}
-          arcs={media.arcs.map((a) => ({ id: a.id, name: a.name, start: a.start, end: a.end, score: a.score, description: a.description }))}
         />
       </div>
     </div>

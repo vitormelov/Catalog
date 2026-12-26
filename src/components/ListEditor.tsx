@@ -103,7 +103,7 @@ export function ListEditor({ list, items: serverItems, candidates }: { list: Lis
                   <span className="cursor-grab select-none px-1 text-faint max-sm:hidden pointer-coarse:hidden active:cursor-grabbing" aria-hidden>⋮⋮</span>
                   <span className={`font-display w-7 shrink-0 text-center text-xl sm:w-10 sm:text-3xl ${i < 3 ? "text-accent" : "text-faint"}`}>{i + 1}</span>
                   {list.kind !== "FREE" && (
-                    <div className={`shrink-0 overflow-hidden bg-hole ${list.kind === "EPISODE" || list.kind === "SCENE" ? "h-9 w-14 sm:h-12 sm:w-20" : "h-14 w-10"}`}>
+                    <div className={`shrink-0 overflow-hidden bg-hole ${list.kind === "SCENE" ? "h-9 w-14 sm:h-12 sm:w-20" : "h-14 w-10"}`}>
                       {it.image && <img src={it.image} alt="" draggable={false} className="h-full w-full object-cover" />}
                     </div>
                   )}
@@ -193,8 +193,6 @@ function Picker({ listId, candidates, taken, kind }: { listId: number; candidate
       <p className="border border-dashed border-line p-6 text-sm text-faint">
         Nada desse tipo no seu catálogo ainda.
         {kind === "SCENE" && " Guarde cenas na página Cenas."}
-        {kind === "ARC" && " Crie arcos na página de uma obra."}
-        {kind === "EPISODE" && " Importe episódios na página de um anime."}
       </p>
     );
 

@@ -17,7 +17,7 @@ const LINKS = [
 ] as const;
 
 // na barra de baixo do celular; o resto fica em "Mais"
-const MAIN = ["/", "/personagens", "/listas", "/buscar"];
+const MAIN = ["/", "/personagens", "/rankings", "/buscar"];
 
 export function ActiveNav({ name, requests }: { name: string; requests: number }) {
   const path = usePathname();

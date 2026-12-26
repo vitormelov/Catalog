@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { loadCharacters } from "@/lib/library";
 import { CharacterHub } from "@/components/personagens/CharacterHub";
 
-type SP = Promise<{ modo?: string; obra?: string }>;
+type SP = Promise<{ obra?: string }>;
 
 export default function PersonagensPage({ searchParams }: { searchParams: SP }) {
   return (
@@ -17,7 +17,7 @@ export default function PersonagensPage({ searchParams }: { searchParams: SP }) 
 }
 
 async function Hub({ searchParams }: { searchParams: SP }) {
-  const { modo, obra } = await searchParams;
+  const { obra } = await searchParams;
   const { id: userId } = await requireUser();
   const [characters, pendingObras] = await Promise.all([
     loadCharacters(userId),
@@ -28,7 +28,7 @@ async function Hub({ searchParams }: { searchParams: SP }) {
     <CharacterHub
       characters={characters}
       pendingObras={pendingObras}
-      initialMode={modo}
+      mode="selecao"
       initialObra={obra ? Number(obra) : null}
     />
   );

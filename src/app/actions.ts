@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { airedEpisodes, cleanDescription, getMedia } from "@/lib/anilist";
+import { cleanDescription, getMedia } from "@/lib/anilist";
 import { STATUSES } from "@/lib/labels";
 import { dateFromInput } from "@/lib/money";
 
@@ -146,143 +146,6 @@ export async function removeFromLibrary(id: number) {
   redirect("/");
 }
 
-// ---------- Episódios ----------
-
-const clampScore = (s: number | null) => (s == null || Number.isNaN(s) ? null : Math.min(10, Math.max(0, Math.round(s * 2) / 2)));
-
-export async function syncEpisodes(id: number) {
-  const { mediaId, media } = await myMedia(id);
-  const { fetchEpisodeList } = await import("@/lib/episodes");
-  const fetched = await fetchEpisodeList(media.anilistId, media.malId);
-  const sources = fetched.sources;
-
-  // Limite = episódios já lançados segundo a AniList (as APIs às vezes trazem episódios futuros vazios)
-  let cap: number | null = media.episodes;
-  try {
-    const fresh = await getMedia(media.anilistId);
-    cap = airedEpisodes(fresh);
-    if (fresh.episodes !== media.episodes || fresh.status !== media.releaseStatus) {
-      await db.media.update({ where: { id: mediaId }, data: { episodes: fresh.episodes, releaseStatus: fresh.status } });
-    }
-  } catch {
-    // sem AniList: usa o que já sabemos
-  }
-
-  let episodes = fetched.episodes;
-  if (cap != null) {
-    episodes = episodes.filter((e) => e.number <= cap);
-  } else {
-    // sem limite conhecido: corta episódios vazios do final
-    let last = episodes.length;
-    while (last > 0 && !episodes[last - 1].title) last--;
-    episodes = episodes.slice(0, last);
-  }
-  // completa números que faltam (ex.: API sem os episódios mais recentes)
-  const have = new Set(episodes.map((e) => e.number));
-  const upTo = Math.max(cap ?? 0, episodes.at(-1)?.number ?? 0);
-  for (let n = 1; n <= upTo; n++) {
-    if (!have.has(n)) {
-      episodes.push({ number: n, title: null, titleJapanese: null, aired: null, filler: false, recap: false, malScore: null, thumbnail: null });
-    }
-  }
-  episodes.sort((a, b) => a.number - b.number);
-
-  await db.$transaction(
-    episodes.map((e) =>
-      db.episode.upsert({
-        where: { mediaId_number: { mediaId, number: e.number } },
-        create: { mediaId, ...e },
-        // só atualiza dados da API (e não apaga o que a API não trouxe); as notas ficam em EpisodeRating
-        update: {
-          title: e.title ?? undefined,
-          titleJapanese: e.titleJapanese ?? undefined,
-          aired: e.aired ?? undefined,
-          filler: e.filler || undefined,
-          recap: e.recap || undefined,
-          malScore: e.malScore ?? undefined,
-          thumbnail: e.thumbnail ?? undefined,
-        },
-      }),
-    ),
-  );
-  await db.media.update({ where: { id: mediaId }, data: { episodesSyncedAt: new Date() } });
-  revalidatePath(`/obra/${mediaId}`);
-  return { count: episodes.length, sources };
-}
-
-export async function addEpisodes(id: number, upTo: number) {
-  const { mediaId, media } = await myMedia(id);
-  const last = await db.episode.findFirst({ where: { mediaId }, orderBy: { number: "desc" } });
-  const from = (last?.number ?? 0) + 1;
-  // a lista vale para todo mundo, então não passa do total da obra
-  const to = Math.min(Math.floor(upTo), media.episodes ?? from + 199);
-  if (!(to >= from)) return;
-  await db.episode.createMany({ data: Array.from({ length: to - from + 1 }, (_, i) => ({ mediaId, number: from + i })) });
-  revalidatePath(`/obra/${mediaId}`);
-}
-
-async function saveEpisode(id: number, data: { score?: number | null; note?: string | null; ratedAt?: Date | null }) {
-  const userId = await myId();
-  const ep = await db.episode.findFirst({ where: { id: Number(id), media: { entries: { some: { userId } } } } });
-  if (!ep) throw new Error("Este episódio não está na sua biblioteca.");
-  const key = { userId, episodeId: ep.id };
-  await db.episodeRating.upsert({ where: { userId_episodeId: key }, create: { ...key, ...data }, update: data });
-  revalidatePath(`/obra/${ep.mediaId}`);
-  return { userId, ep };
-}
-
-export async function rateEpisode(episodeId: number, score: number | null) {
-  const { userId, ep } = await saveEpisode(episodeId, { score: clampScore(score), ratedAt: score == null ? null : new Date() });
-  // dar nota num episódio conta como assistido
-  if (score != null) {
-    await db.entry.updateMany({ where: { userId, mediaId: ep.mediaId, progress: { lt: ep.number } }, data: { progress: ep.number } });
-  }
-  revalidatePath("/rankings");
-  revalidatePath("/");
-}
-
-export async function updateEpisodeNote(episodeId: number, note: string) {
-  await saveEpisode(episodeId, { note: note.trim() || null });
-}
-
-// ---------- Arcos ----------
-
-export type ArcInput = { name: string; start: number; end: number; score: number | null; description: string };
-
-function cleanArc(a: ArcInput) {
-  const name = a.name.trim();
-  if (!name) throw new Error("Dê um nome ao arco.");
-  let start = Math.max(1, Math.floor(a.start || 1));
-  let end = Math.max(1, Math.floor(a.end || start));
-  if (end < start) [start, end] = [end, start];
-  return { name, start, end, score: clampScore(a.score), description: a.description.trim() || null };
-}
-
-async function myArc(id: number) {
-  return db.arc.findFirstOrThrow({ where: { id: Number(id), userId: await myId() } });
-}
-
-export async function createArc(id: number, a: ArcInput) {
-  const { userId, mediaId } = await myMedia(id);
-  await db.arc.create({ data: { userId, mediaId, ...cleanArc(a) } });
-  revalidatePath(`/obra/${mediaId}`);
-  revalidatePath("/rankings");
-}
-
-export async function updateArc(arcId: number, a: ArcInput) {
-  const arc = await myArc(arcId);
-  await db.arc.update({ where: { id: arc.id }, data: cleanArc(a) });
-  revalidatePath(`/obra/${arc.mediaId}`);
-  revalidatePath("/rankings");
-}
-
-export async function deleteArc(arcId: number) {
-  const arc = await myArc(arcId);
-  await db.arc.delete({ where: { id: arc.id } });
-  revalidatePath(`/obra/${arc.mediaId}`);
-  revalidatePath("/rankings");
-}
-
 // ---------- Personagens ----------
 
 export async function importCharacters(id: number) {
@@ -336,14 +199,14 @@ export async function placeCharacters(rows: { id: number; tier: string | null; p
       return db.characterRating.upsert({ where: { userId_characterId: key }, create: { ...key, ...data }, update: data });
     }),
   );
-  revalidatePath("/personagens");
+  revalidatePath("/rankings");
 }
 
 /** Desempate de animes e mangás (id = id da obra); o tier sai da nota. SQL direto para não mexer na data de "recentes" */
 export async function placeWorks(rows: { id: number; position: number; placed?: boolean }[]) {
   const userId = await myId();
   await db.$transaction(rows.map((r) => db.$executeRaw`UPDATE "Entry" SET "position" = ${Math.trunc(r.position) || 0}, "placed" = ${!!r.placed} WHERE "userId" = ${userId} AND "mediaId" = ${r.id}`));
-  revalidatePath("/");
+  revalidatePath("/rankings");
 }
 
 export async function removeCustomImage(id: number) {
@@ -454,15 +317,12 @@ export type SceneInput = {
   title: string;
   episode: number | null;
   timestamp: string;
-  image: string | null;
   youtube: string;
   description: string;
-  score: number | null;
 };
 
 async function sceneData(s: SceneInput) {
   const { userId, mediaId } = await myMedia(s.mediaId);
-  const { ownsImage } = await import("@/lib/uploads");
   const { youtubeId, youtubeTime } = await import("@/lib/youtube");
   const title = s.title.trim();
   if (!title) throw new Error("Dê um nome à cena.");
@@ -476,10 +336,8 @@ async function sceneData(s: SceneInput) {
     title,
     episode: s.episode && s.episode > 0 ? Math.floor(s.episode) : null,
     timestamp: stamp || null,
-    image: ownsImage(s.image, userId) ? s.image : null,
     youtubeId: yt,
     description: s.description.trim() || null,
-    score: clampScore(s.score),
   };
 }
 
@@ -496,12 +354,7 @@ export async function createScene(s: SceneInput) {
 
 export async function updateScene(id: number, s: SceneInput) {
   const before = await myScene(id);
-  const data = await sceneData(s);
-  await db.scene.update({ where: { id: before.id }, data });
-  if (before.image && before.image !== data.image) {
-    const { deleteUpload } = await import("@/lib/uploads");
-    await deleteUpload(before.image, before.userId);
-  }
+  await db.scene.update({ where: { id: before.id }, data: await sceneData(s) });
   revalidatePath("/cenas");
   revalidatePath("/listas", "layout");
 }
@@ -516,11 +369,6 @@ export async function deleteScene(id: number) {
   revalidatePath("/listas", "layout");
 }
 
-export async function rateScene(id: number, score: number | null) {
-  await db.scene.update({ where: { id: (await myScene(id)).id }, data: { score: clampScore(score) } });
-  revalidatePath("/cenas");
-}
-
 // ---------- Listas ----------
 
 async function myList(id: number) {
@@ -531,7 +379,7 @@ async function myListItem(id: number) {
   return db.listItem.findFirstOrThrow({ where: { id: Number(id), list: { userId: await myId() } } });
 }
 
-const LIST_KINDS = ["CHARACTER", "MEDIA", "EPISODE", "ARC", "SCENE", "FREE"];
+const LIST_KINDS = ["CHARACTER", "MEDIA", "SCENE", "FREE"];
 
 export async function createList(title: string, kind: string, description: string) {
   const t = title.trim();

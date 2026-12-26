@@ -1,6 +1,6 @@
 # Catalog
 
-Catálogo de animes e mangás, com uma conta para cada pessoa e amigos que veem os rankings e as listas um do outro: notas, progresso, resenhas, episódios, arcos, personagens (seleção estilo jogo de luta, ranking, tier list), cenas favoritas, listas livres e gastos com mangá.
+Catálogo de animes e mangás, com uma conta para cada pessoa e amigos que veem os rankings e as listas um do outro: notas, progresso, resenhas, personagens (seleção estilo jogo de luta, ranking, tier list), cenas favoritas, listas livres e gastos com mangá.
 
 ## Rodar
 
@@ -30,7 +30,7 @@ Para colocar online, veja [PUBLICAR.md](PUBLICAR.md).
 
 ## Contas e amigos
 
-- Obras, episódios e personagens (`Media`, `Episode`, `Character`) são iguais para todos. O que cada pessoa registra fica em tabelas com `userId`.
+- Obras e personagens (`Media`, `Character`) são iguais para todos. O que cada pessoa registra fica em tabelas com `userId`.
 - Toda tela e toda ação com dados pessoais começa por `requireUser()` (`src/lib/auth.ts`) e filtra por `userId`.
 - `src/app/entrar`: criar conta (e-mail, usuário e senha) e entrar com usuário ou e-mail. `src/app/conta`: nome, e-mail, senha e sair.
 - `src/app/amigos`: pedidos de amizade. `src/app/u/[username]`: o que o amigo vê (rankings, tier lists e listas; nunca gastos, resenhas ou anotações).
@@ -39,27 +39,22 @@ Para colocar online, veja [PUBLICAR.md](PUBLICAR.md).
 ## APIs
 
 - AniList (GraphQL, gratuita, sem chave): busca e dados das obras.
-- Jikan (MyAnimeList): lista de episódios com título, filler e nota do MAL.
-- Kitsu: reserva para a lista de episódios, e miniaturas de cada episódio.
-- A quantidade de episódios é limitada ao que já foi lançado, segundo a AniList.
 
 ## Estrutura
 
 - `src/lib/anilist.ts`: cliente da AniList
 - `src/app/actions.ts`: ações que gravam no banco
-- `src/app/page.tsx`: biblioteca
 - `src/app/buscar`: busca e adicionar
-- `src/app/obra/[id]`: página da obra com nota, progresso, resenha, episódios e arcos
-- `src/app/rankings`: melhores episódios e arcos de todas as obras
-- `src/app/page.tsx`: Biblioteca, com estante, ranking e tier list de obras. O tier das obras sai da nota (`scoreTier`), e o x1 desempata notas iguais (`src/components/tiers` é compartilhado com os personagens)
-- `src/app/personagens` e `src/components/personagens`: seleção estilo jogo de luta, ranking, e tier list, onde você arrasta para definir tier e posição. Personagens não têm nota, só tier (S a D) ou Lixo, que os esconde do resto do site
+- `src/app/obra/[id]`: página da obra com nota, progresso, resenha, personagens e coleção
+- `src/app/page.tsx`: Biblioteca, só com a estante
+- `src/app/rankings`: único lugar com ranking e tier list, de obras e de personagens. Cada página tem uma entrada só; não crie atalhos repetidos. O tier das obras sai da nota (`scoreTier`), e o x1 desempata notas iguais (`src/components/tiers` é compartilhado com os personagens)
+- `src/app/personagens` e `src/components/personagens`: seleção estilo jogo de luta. Na tier list (em Rankings) você arrasta para definir tier e posição. Personagens não têm nota, só tier (S a D) ou Lixo, que os esconde do resto do site
 - `src/app/api/personagens/[id]/imagem`: envio de imagem (arquivo ou link), salva em `uploads/`
 - `src/app/gastos`: painel de gastos (por mês, série, loja, editora)
 - `src/components/CollectionPanel.tsx`: coleção e compras na página do mangá
-- `src/app/cenas`: cenas favoritas (print ou YouTube no minuto certo)
+- `src/app/cenas`: cenas favoritas (YouTube no minuto certo)
 - `src/app/listas`: listas livres ordenáveis de qualquer tipo
-- `src/lib/episodes.ts`: busca de episódios (Jikan + Kitsu)
-- `src/components/ObraTracker.tsx`: lista de episódios, gráfico e arcos
+- Sem uso, guardados só para não apagar dados: `Episode`, `EpisodeRating`, `Arc`, `Scene.image` e `Scene.score`
 
 ## Visual
 

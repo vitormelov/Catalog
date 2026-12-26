@@ -28,7 +28,7 @@ async function Lista({ params }: { params: Params }) {
   if (!list) notFound();
   const refs = list.items.flatMap((i) => i.refId ?? []);
   const items = listItems(list, await candidatesFor(user.id, list.kind, refs));
-  const wide = list.kind === "EPISODE" || list.kind === "SCENE";
+  const wide = list.kind === "SCENE";
 
   return (
     <div className="space-y-6">

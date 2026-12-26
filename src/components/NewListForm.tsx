@@ -6,8 +6,6 @@ import { createList } from "@/app/actions";
 const KINDS = [
   ["CHARACTER", "Personagens"],
   ["MEDIA", "Obras"],
-  ["EPISODE", "Episódios"],
-  ["ARC", "Arcos"],
   ["SCENE", "Cenas"],
   ["FREE", "Livre (texto)"],
 ] as const;

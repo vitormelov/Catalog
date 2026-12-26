@@ -43,12 +43,12 @@ export function CharactersStrip({ mediaId, top, total, trash, synced }: { mediaI
       {top.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-1">
           {top.map((c) => (
-            <Link key={c.id} href={`/personagens?obra=${mediaId}`} className="w-16 shrink-0" title={c.name}>
+            <div key={c.id} className="w-16 shrink-0" title={c.name}>
               <div className="aspect-[3/4] overflow-hidden border border-line bg-hole">
                 {c.image && <img src={c.image} alt={c.name} loading="lazy" className="h-full w-full object-cover" />}
               </div>
               <p className="mt-1 truncate text-[13px] text-soft">{c.name}</p>
-            </Link>
+            </div>
           ))}
         </div>
       )}

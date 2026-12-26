@@ -4,8 +4,6 @@ import { youtubeThumb } from "@/lib/youtube";
 export const KIND_LABELS: Record<string, string> = {
   CHARACTER: "Personagens",
   MEDIA: "Obras",
-  EPISODE: "Episódios",
-  ARC: "Arcos",
   SCENE: "Cenas",
   FREE: "Livre (texto)",
 };
@@ -29,27 +27,9 @@ export async function candidatesFor(userId: number, kind: string, onlyIds?: numb
       const rows = await db.media.findMany({ where: { ...idFilter, ...inLibrary }, include: { entries: mine } });
       return rows.map((m) => ({ refId: m.id, title: m.title, subtitle: m.type === "ANIME" ? "Anime" : "Mangá", image: m.coverImage, score: m.entries[0]?.score ?? null }));
     }
-    case "EPISODE": {
-      const rows = await db.episode.findMany({
-        where: { ...idFilter, media: inLibrary },
-        include: { ratings: mine, media: { select: { title: true } } },
-        orderBy: [{ mediaId: "asc" }, { number: "asc" }],
-      });
-      return rows.map((e) => ({ refId: e.id, title: `Ep ${e.number}${e.title ? ` · ${e.title}` : ""}`, subtitle: e.media.title, image: e.thumbnail, score: e.ratings[0]?.score ?? null }));
-    }
-    case "ARC": {
-      const rows = await db.arc.findMany({ where: { ...idFilter, userId }, include: { media: { select: { title: true, coverImage: true, type: true } } } });
-      return rows.map((a) => ({
-        refId: a.id,
-        title: a.name,
-        subtitle: `${a.media.title} · ${a.media.type === "ANIME" ? "eps" : "caps"} ${a.start}–${a.end}`,
-        image: a.media.coverImage,
-        score: a.score,
-      }));
-    }
     case "SCENE": {
-      const rows = await db.scene.findMany({ where: { ...idFilter, userId }, include: { media: { select: { title: true } } } });
-      return rows.map((s) => ({ refId: s.id, title: s.title, subtitle: s.media.title, image: s.image ?? (s.youtubeId ? youtubeThumb(s.youtubeId) : null), score: s.score }));
+      const rows = await db.scene.findMany({ where: { ...idFilter, userId }, include: { media: { select: { title: true, coverImage: true } } } });
+      return rows.map((s) => ({ refId: s.id, title: s.title, subtitle: s.media.title, image: s.youtubeId ? youtubeThumb(s.youtubeId) : s.media.coverImage, score: null }));
     }
     default:
       return [];

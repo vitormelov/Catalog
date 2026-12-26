@@ -10,24 +10,19 @@ import { TierBoard } from "../tiers/TierBoard";
 import { useTiers } from "../tiers/useTiers";
 import { X1 } from "../tiers/X1";
 
-const MODES = [
-  ["selecao", "Seleção"],
-  ["ranking", "Ranking"],
-  ["tier", "Tier list"],
-] as const;
 type Role = "" | "MAIN" | "SUPPORTING";
 type Gender = "" | "Male" | "Female" | "none";
-type Mode = (typeof MODES)[number][0];
+type Mode = "selecao" | "ranking" | "tier";
 
 type Props = {
   characters: HubCharacter[];
   pendingObras: number;
-  initialMode?: string;
-  initialObra: number | null;
+  /** `selecao` é a página Personagens; os outros dois aparecem em Rankings */
+  mode: Mode;
+  initialObra?: number | null;
 };
 
-export function CharacterHub({ characters: serverChars, pendingObras, initialMode, initialObra }: Props) {
-  const [mode, setModeState] = useState<Mode>(MODES.some(([m]) => m === initialMode) ? (initialMode as Mode) : "selecao");
+export function CharacterHub({ characters: serverChars, pendingObras, mode, initialObra = null }: Props) {
   const [obra, setObra] = useState<number | null>(initialObra);
   const [role, setRole] = useState<Role>("");
   const [gender, setGender] = useState<Gender>("");
@@ -47,7 +42,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
     plural: "personagens",
     filtering: () => !!(obra || role || gender || q.trim()),
     onError: setError,
-    onDuel: (id, tier) => openDuel(tier, id),
+    onDuel: mode === "tier" ? (id, tier) => openDuel(tier, id) : undefined,
   });
   const openDuel = (tier: string, id?: number) => {
     setDuel({ tier, id });
@@ -79,14 +74,6 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
     return showTrash && mode === "selecao" ? [...kept, ...matching.filter((c) => c.tier === TRASH)] : kept;
   }, [matching, showTrash, mode]);
   const trashCount = characters.filter((c) => c.tier === TRASH).length;
-
-  const setMode = (m: Mode) => {
-    setModeState(m);
-    const p = new URLSearchParams(window.location.search);
-    if (m === "selecao") p.delete("modo");
-    else p.set("modo", m);
-    window.history.replaceState(null, "", `${window.location.pathname}${p.size ? `?${p}` : ""}`);
-  };
 
   /** Atualiza na tela na hora e salva em segundo plano */
   const update = async (id: number, u: CharacterUpdate & { customImage?: string | null }) => {
@@ -131,8 +118,8 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-4xl">Personagens</h1>
-          <p className="mt-2 text-soft">
+          {mode === "selecao" && <h1 className="font-display mb-2 text-4xl">Personagens</h1>}
+          <p className="text-soft">
             {characters.length - trashCount} personagens, {trashCount} no lixo
           </p>
         </div>
@@ -144,18 +131,6 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
             </button>
           )}
         </div>
-      </div>
-
-      <div className="flex gap-1 border-b border-line">
-        {MODES.map(([m, label]) => (
-          <button
-            key={m}
-            onClick={() => setMode(m)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm max-sm:flex-1 max-sm:px-1 max-sm:text-[15px] ${mode === m ? "border-accent text-ink" : "border-transparent text-faint hover:text-soft"}`}
-          >
-            {label}
-          </button>
-        ))}
       </div>
 
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
@@ -220,13 +195,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, initialMod
           onError={setError}
         />
       ) : mode === "ranking" ? (
-        <RankingView
-          characters={filtered}
-          onOpen={(id) => {
-            setSelectedId(id);
-            setMode("selecao");
-          }}
-        />
+        <RankingView characters={filtered} mine />
       ) : (
         <TierBoard items={matching} trash={showTrash ? "shown" : "hidden"} onPlace={place} onDuel={openDuel} />
       )}

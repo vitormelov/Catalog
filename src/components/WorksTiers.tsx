@@ -30,7 +30,7 @@ export function WorksTiers({ works, visible, mode }: { works: Work[]; visible: n
         </p>
       )}
       {shown.length === 0 ? (
-        <p className="py-12 text-center text-soft">Nenhuma obra com esse filtro. As que você só planeja ver não entram aqui.</p>
+        <p className="py-12 text-center text-soft">Nenhuma obra aqui ainda. As que você só planeja ver não entram.</p>
       ) : ranked.length === 0 ? (
         <p className="border border-dashed border-line p-12 text-center text-soft">Dê nota às suas obras: o tier e a posição saem dela.</p>
       ) : duel && mode === "tier" ? (
@@ -46,7 +46,7 @@ export function WorksTiers({ works, visible, mode }: { works: Work[]; visible: n
       ) : (
         <section>
           <p className="mb-3 text-soft">
-            {mode === "tier" ? "O tier sai da sua nota, e a nota maior fica na frente. Para desempatar notas iguais, use o x1." : "Na ordem das suas notas. Os empates você resolve no x1, na aba Tier list."}
+            {mode === "tier" ? "O tier sai da sua nota, e a nota maior fica na frente. Para desempatar notas iguais, use o x1." : "Na ordem das suas notas. Os empates você resolve no x1, na Tier list."}
           </p>
           {mode === "tier" ? <TierRows items={ranked} works onDuel={openDuel} /> : <WorksRanking works={ranked} />}
           {unscored > 0 && <p className="mt-2 text-sm text-faint">{unscored === 1 ? "1 obra" : `${unscored} obras`} sem nota</p>}

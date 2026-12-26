@@ -20,7 +20,6 @@ export type AniMedia = {
   startDate: { year: number | null };
   genres: string[];
   averageScore: number | null;
-  nextAiringEpisode: { episode: number } | null;
 };
 
 const MEDIA_FIELDS = `
@@ -32,7 +31,6 @@ const MEDIA_FIELDS = `
   format episodes chapters volumes status seasonYear
   startDate { year }
   genres averageScore
-  nextAiringEpisode { episode }
 `;
 
 async function query<T>(q: string, variables: Record<string, unknown>): Promise<T> {
@@ -76,12 +74,6 @@ export function cleanDescription(text: string | null): string | null {
     .replace(/<[^>]+>/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-}
-
-/** Quantos episódios já foram lançados (total se acabou; senão o anterior ao próximo a sair). */
-export function airedEpisodes(m: AniMedia): number | null {
-  if (m.nextAiringEpisode) return m.nextAiringEpisode.episode - 1;
-  return m.episodes;
 }
 
 export type AniCharacterEdge = {

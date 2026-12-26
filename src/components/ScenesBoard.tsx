@@ -1,12 +1,9 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { useMemo, useState, useTransition } from "react";
-import { createScene, deleteScene, rateScene, updateScene, type SceneInput } from "@/app/actions";
-import { scoreColor } from "@/lib/labels";
+import { useState, useTransition } from "react";
+import { createScene, deleteScene, updateScene, type SceneInput } from "@/app/actions";
 import { stampToSeconds, youtubeThumb } from "@/lib/youtube";
-import { ImagePicker } from "./ImagePicker";
-import { ScoreSelect } from "./ScoreSelect";
 
 export type SceneCard = {
   id: number;
@@ -16,31 +13,24 @@ export type SceneCard = {
   title: string;
   episode: number | null;
   timestamp: string | null;
-  image: string | null;
+  /** imagem da obra, para as cenas sem vídeo */
+  cover: string | null;
   youtubeId: string | null;
   description: string | null;
-  score: number | null;
 };
 
 type Obra = { id: number; title: string; type: string };
 
-export const sceneImage = (s: Pick<SceneCard, "image" | "youtubeId">) => s.image ?? (s.youtubeId ? youtubeThumb(s.youtubeId) : null);
-export const sceneWhere = (s: Pick<SceneCard, "mediaType" | "episode" | "timestamp">) =>
+const sceneImage = (s: SceneCard) => (s.youtubeId ? youtubeThumb(s.youtubeId) : s.cover);
+const sceneWhere = (s: Pick<SceneCard, "mediaType" | "episode" | "timestamp">) =>
   [s.episode != null ? `${s.mediaType === "ANIME" ? "ep" : "cap"} ${s.episode}` : null, s.timestamp].filter(Boolean).join(" · ");
 
-export function ScenesBoard({ scenes, obras, initialObra, openNew }: { scenes: SceneCard[]; obras: Obra[]; initialObra: number | null; openNew: boolean }) {
-  const [obra, setObra] = useState<number | null>(initialObra);
-  const [sort, setSort] = useState<"nota" | "recentes">("nota");
-  const [form, setForm] = useState<"new" | SceneCard | null>(openNew ? "new" : null);
+export function ScenesBoard({ scenes, obras }: { scenes: SceneCard[]; obras: Obra[] }) {
+  const [obra, setObra] = useState<number | null>(null);
+  const [form, setForm] = useState<"new" | SceneCard | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
-  const [scoreOverride, setScoreOverride] = useState<Record<number, number | null>>({});
 
-  const list = useMemo(() => {
-    let l = scenes.map((s) => (s.id in scoreOverride ? { ...s, score: scoreOverride[s.id] } : s));
-    if (obra) l = l.filter((s) => s.mediaId === obra);
-    if (sort === "nota") l = [...l].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
-    return l;
-  }, [scenes, obra, sort, scoreOverride]);
+  const list = obra ? scenes.filter((s) => s.mediaId === obra) : scenes;
 
   const open = list.find((s) => s.id === openId) ?? null;
   const obrasWithScenes = obras.filter((o) => scenes.some((s) => s.mediaId === o.id));
@@ -50,7 +40,7 @@ export function ScenesBoard({ scenes, obras, initialObra, openNew }: { scenes: S
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-4xl">Cenas</h1>
-          <p className="mt-2 text-soft">Os momentos que você quer guardar, com print ou vídeo.</p>
+          <p className="mt-2 text-soft">Os momentos que você quer guardar, com o vídeo no minuto certo.</p>
         </div>
         <button
           onClick={() => setForm("new")}
@@ -88,11 +78,6 @@ export function ScenesBoard({ scenes, obras, initialObra, openNew }: { scenes: S
               <option key={o.id} value={o.id}>{o.title}</option>
             ))}
           </select>
-          <span className="ml-auto flex items-center gap-3 text-sm sm:gap-2 text-faint">
-            Ordenar:
-            <button onClick={() => setSort("nota")} className={sort === "nota" ? "text-accent" : "hover:text-ink"}>nota</button>
-            <button onClick={() => setSort("recentes")} className={sort === "recentes" ? "text-accent" : "hover:text-ink"}>recentes</button>
-          </span>
         </div>
       )}
 
@@ -121,19 +106,7 @@ export function ScenesBoard({ scenes, obras, initialObra, openNew }: { scenes: S
               </div>
               <button onClick={() => setOpenId(null)} aria-label="Fechar" className="text-xl leading-none text-faint hover:text-ink">×</button>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-soft">Sua nota</span>
-              <ScoreSelect
-                value={open.score}
-                label={`Nota da cena ${open.title}`}
-                onChange={(v) => {
-                  setScoreOverride((o) => ({ ...o, [open.id]: v }));
-                  void rateScene(open.id, v);
-                }}
-              />
-            </div>
             {open.description && <p className="whitespace-pre-line text-sm leading-relaxed text-soft">{open.description}</p>}
-            {open.image && open.youtubeId && <img src={open.image} alt="" className="max-h-40 border border-line" />}
             <button onClick={() => setForm(open)} className="text-sm text-soft hover:text-ink">Editar cena</button>
           </div>
         </div>
@@ -142,11 +115,11 @@ export function ScenesBoard({ scenes, obras, initialObra, openNew }: { scenes: S
       {scenes.length === 0 && !form ? (
         <div className="border border-dashed border-line p-12 text-center">
           <p className="text-lg text-ink">Guarde sua primeira cena</p>
-          <p className="mt-1 text-sm text-faint">Um print, um link do YouTube no minuto certo, e por que ela marcou.</p>
+          <p className="mt-1 text-sm text-faint">Em que episódio foi, por que marcou e, se quiser, o link do YouTube.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((s, i) => (
+          {list.map((s) => (
             <button
               key={s.id}
               onClick={() => {
@@ -157,12 +130,6 @@ export function ScenesBoard({ scenes, obras, initialObra, openNew }: { scenes: S
             >
               <div className="relative aspect-video bg-hole">
                 {sceneImage(s) && <img src={sceneImage(s)!} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                {sort === "nota" && s.score != null && (
-                  <span className="font-display absolute left-2 top-2 sticker px-2 text-lg text-ink">{i + 1}</span>
-                )}
-                {s.score != null && (
-                  <span className={`absolute right-2 top-2 sticker px-2 py-0.5 text-sm font-semibold ${scoreColor(s.score)}`}>{s.score.toFixed(1).replace(".", ",")}</span>
-                )}
                 {s.youtubeId && <span className="absolute bottom-2 right-2 bg-brick px-1.5 text-[13px] font-bold text-white">▶ vídeo</span>}
               </div>
               <div className="p-3">
@@ -183,10 +150,8 @@ function SceneForm({ obras, initial, defaultObra, onDone }: { obras: Obra[]; ini
     title: initial?.title ?? "",
     episode: initial?.episode != null ? String(initial.episode) : "",
     timestamp: initial?.timestamp ?? "",
-    image: initial?.image ?? null,
     youtube: initial?.youtubeId ? `https://youtu.be/${initial.youtubeId}` : "",
     description: initial?.description ?? "",
-    score: initial?.score ?? null,
   });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -235,14 +200,9 @@ function SceneForm({ obras, initial, defaultObra, onDone }: { obras: Obra[]; ini
           <input value={v.youtube} onChange={(e) => setV({ ...v, youtube: e.target.value })} placeholder="https://youtu.be/…?t=754" className={`${field} w-full`} />
         </label>
       </div>
-      <div className="space-y-1">
-        <span className="text-sm text-soft">Print da cena</span>
-        <ImagePicker value={v.image} onChange={(image) => setV({ ...v, image })} />
-      </div>
       <textarea rows={3} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} placeholder="Por que essa cena marcou" className={`${field} w-full resize-y`} />
       {error && <p className="text-sm text-danger">{error}</p>}
       <div className="flex items-center gap-3">
-        <ScoreSelect value={v.score} onChange={(score) => setV({ ...v, score })} label="Nota da cena" className="py-1.5" />
         <button onClick={submit} disabled={pending} className="btn px-4 py-1.5 text-sm font-semibold disabled:opacity-60">
           {pending ? "Salvando…" : initial ? "Salvar" : "Guardar cena"}
         </button>

@@ -7,7 +7,6 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "s4.anilist.co" },
       { protocol: "https", hostname: "img.anili.st" },
-      { protocol: "https", hostname: "media.kitsu.app" },
     ],
   },
   turbopack: {

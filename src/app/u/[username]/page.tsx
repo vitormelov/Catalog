@@ -4,7 +4,6 @@ import { ListCards } from "@/components/ListCards";
 import { RankingView } from "@/components/personagens/RankingView";
 import { Empty, Tabs } from "@/components/Tabs";
 import { TierRows } from "@/components/tiers/TierRows";
-import { TopArcs, TopEpisodes } from "@/components/TopLists";
 import { WorksRanking } from "@/components/WorksRanking";
 import { loadCharacters, loadEntries, rankable, toWork } from "@/lib/library";
 import { friendLinks, openProfile } from "@/lib/profile";
@@ -15,8 +14,6 @@ type Props = { params: Promise<{ username: string }>; searchParams: Promise<{ ve
 const VIEWS = [
   ["obras", "Animes e mangás"],
   ["personagens", "Personagens"],
-  ["episodios", "Episódios"],
-  ["arcos", "Arcos"],
   ["listas", "Listas"],
 ] as const;
 
@@ -57,8 +54,6 @@ async function Perfil({ params, searchParams }: Props) {
       )}
       {view === "obras" && <Obras userId={user.id} tier={tier} hrefs={hrefs} />}
       {view === "personagens" && <Personagens userId={user.id} tier={tier} />}
-      {view === "episodios" && <TopEpisodes userId={user.id} hrefs={hrefs} empty="Nenhum episódio com nota ainda." />}
-      {view === "arcos" && <TopArcs userId={user.id} hrefs={hrefs} empty="Nenhum arco criado ainda." />}
       {view === "listas" && <ListCards userId={user.id} base={`${base}/listas`} empty="Nenhuma lista criada ainda." />}
     </div>
   );
