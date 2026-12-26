@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { removeFromLibrary, updateEntry, type EntryUpdate } from "@/app/actions";
 import { isMasterpiece, STATUSES, scoreColor, SCORE_NAMES, scoreName, statusLabel } from "@/lib/labels";
 import { StarScore } from "./StarScore";
@@ -110,7 +110,7 @@ export function EntryForm({ mediaId, type, total, totalVolumes, initial }: Props
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="space-y-1">
+        <label className={`space-y-1 ${anime ? "sm:col-span-2" : ""}`}>
           <span className="text-sm text-soft">{anime ? "Episódio atual" : "Capítulo atual"}</span>
           <div className="flex items-center gap-2">
             <button onClick={() => set("progress", Math.max(0, v.progress - 1))} className="border border-line px-3 py-2 text-sm hover:border-ink">−</button>
@@ -128,14 +128,8 @@ export function EntryForm({ mediaId, type, total, totalVolumes, initial }: Props
             </div>
           </label>
         )}
-        <label className="space-y-1">
-          <span className="text-sm text-soft">Começou em</span>
-          <input type="date" value={v.startedAt ?? ""} onChange={(e) => set("startedAt", e.target.value || null)} className={`${field} w-full`} />
-        </label>
-        <label className="space-y-1">
-          <span className="text-sm text-soft">Terminou em</span>
-          <input type="date" value={v.finishedAt ?? ""} onChange={(e) => set("finishedAt", e.target.value || null)} className={`${field} w-full`} />
-        </label>
+        <DateField label="Começou em" value={v.startedAt} onChange={(d) => set("startedAt", d)} className={field} />
+        <DateField label="Terminou em" value={v.finishedAt} onChange={(d) => set("finishedAt", d)} className={field} />
       </div>
 
       <label className="block space-y-1">
@@ -169,6 +163,39 @@ export function EntryForm({ mediaId, type, total, totalVolumes, initial }: Props
           Remover da biblioteca
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Sem data = a pessoa não lembra. Escolher uma data desmarca o "Não lembro" */
+function DateField({ label, value, onChange, className }: { label: string; value: string | null; onChange: (d: string | null) => void; className: string }) {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [choosing, setChoosing] = useState(false); // desmarcou e ainda vai escolher
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-3 text-sm text-soft">
+        <label htmlFor={id}>{label}</label>
+        <label className="tap flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            checked={!value && !choosing}
+            aria-label={`${label}: não lembro`}
+            onChange={(e) => {
+              setChoosing(!e.target.checked);
+              if (e.target.checked) return onChange(null);
+              input.current?.focus();
+              try {
+                input.current?.showPicker();
+              } catch {
+                // navegador sem essa função: o campo já está em foco
+              }
+            }}
+          />
+          Não lembro
+        </label>
+      </div>
+      <input ref={input} id={id} type="date" value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} onBlur={() => setChoosing(false)} className={`${className} w-full`} />
     </div>
   );
 }

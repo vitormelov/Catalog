@@ -54,7 +54,6 @@ export async function addToLibrary(anilistId: number, status: string) {
       status: safeStatus,
       progress: safeStatus === "COMPLETED" ? ((m.type === "ANIME" ? m.episodes : m.chapters) ?? 0) : 0,
       progressVolumes: safeStatus === "COMPLETED" ? (m.volumes ?? 0) : 0,
-      startedAt: safeStatus === "CURRENT" ? new Date() : null,
     },
     update: {},
   });
@@ -76,7 +75,7 @@ export type EntryUpdate = {
   progressVolumes: number;
   review: string;
   favorite: boolean;
-  startedAt: string | null;
+  startedAt: string | null; // vazio = não lembra
   finishedAt: string | null;
 };
 
@@ -87,11 +86,7 @@ export async function updateEntry(id: number, u: EntryUpdate) {
   const score = u.score == null ? null : Math.min(10, Math.max(0, Math.round(u.score * 2) / 2));
   let progress = Math.max(0, Math.floor(u.progress || 0));
   if (max) progress = Math.min(progress, max);
-  let finishedAt = u.finishedAt ? new Date(u.finishedAt) : null;
-  if (status === "COMPLETED") {
-    if (max) progress = max;
-    finishedAt ??= new Date();
-  }
+  if (status === "COMPLETED" && max) progress = max;
   const saved = await db.entry.update({
     where: key,
     data: {
@@ -104,7 +99,7 @@ export async function updateEntry(id: number, u: EntryUpdate) {
       review: u.review.trim() || null,
       favorite: u.favorite,
       startedAt: u.startedAt ? new Date(u.startedAt) : null,
-      finishedAt,
+      finishedAt: u.finishedAt ? new Date(u.finishedAt) : null,
     },
   });
   revalidatePath("/");

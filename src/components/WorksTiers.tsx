@@ -8,14 +8,13 @@ import { useTiers } from "./tiers/useTiers";
 import { X1 } from "./tiers/X1";
 import { WorksRanking, type Work } from "./WorksRanking";
 
-/** Ranking e tier list de animes e mangás: os dois seguem a nota, e o x1 desempata. `visible` = as que passam no filtro da página */
-export function WorksTiers({ works, visible, mode }: { works: Work[]; visible: number[]; mode: "ranking" | "tier" }) {
+/** Ranking e tier list só de animes ou só de mangás: os dois seguem a nota, e o x1 desempata */
+export function WorksTiers({ works, mode }: { works: Work[]; mode: "ranking" | "tier" }) {
   const [error, setError] = useState<string | null>(null);
   const [duel, setDuel] = useState<string | null>(null);
   const { items, arrange } = useTiers(works, { save: placeWorks, plural: "obras", filtering: () => false, onError: setError });
-  const shown = items.filter((w) => visible.includes(w.id));
-  const ranked = shown.filter((w) => w.tier != null).sort(byRank);
-  const unscored = shown.length - ranked.length;
+  const ranked = items.filter((w) => w.tier != null).sort(byRank);
+  const unscored = items.length - ranked.length;
 
   const openDuel = (tier: string) => {
     setDuel(tier);
@@ -29,17 +28,16 @@ export function WorksTiers({ works, visible, mode }: { works: Work[]; visible: n
           {error} <button className="ml-2 underline" onClick={() => setError(null)}>Fechar</button>
         </p>
       )}
-      {shown.length === 0 ? (
-        <p className="py-12 text-center text-soft">Nenhuma obra aqui ainda. As que você só planeja ver não entram.</p>
+      {items.length === 0 ? (
+        <p className="py-12 text-center text-soft">Nada aqui ainda. O que você só planeja ver ou ler não entra.</p>
       ) : ranked.length === 0 ? (
         <p className="border border-dashed border-line p-12 text-center text-soft">Dê nota às suas obras: o tier e a posição saem dela.</p>
       ) : duel && mode === "tier" ? (
-        // o x1 usa o tier inteiro, mesmo com filtro ligado
         <X1
           key={duel}
           kind="obra"
           tier={duel}
-          fighters={items.filter((w) => w.tier === duel).map((w) => ({ ...w, subtitle: `${w.type === "ANIME" ? "Anime" : "Mangá"}, nota ${w.score!.toLocaleString("pt-BR")}` }))}
+          fighters={items.filter((w) => w.tier === duel).map((w) => ({ ...w, subtitle: `Nota ${w.score!.toLocaleString("pt-BR")}` }))}
           onOrder={(ids, placed) => arrange(ids, duel, placed)}
           onClose={() => setDuel(null)}
         />

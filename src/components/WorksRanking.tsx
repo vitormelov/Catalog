@@ -19,7 +19,6 @@ export function WorksRanking({ works, hrefs }: { works: Work[]; hrefs?: Map<numb
             </div>
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 font-semibold text-ink group-hover:underline">{w.name}</p>
-              <p className="text-sm text-faint">{w.type === "ANIME" ? "Anime" : "Mangá"}</p>
             </div>
             {isMasterpiece(w.score) ? (
               <div className="flex shrink-0 items-center gap-2">

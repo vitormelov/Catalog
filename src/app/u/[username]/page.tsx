@@ -12,7 +12,8 @@ import { byRank, isRanked } from "@/lib/tiers";
 type Props = { params: Promise<{ username: string }>; searchParams: Promise<{ ver?: string; modo?: string }> };
 
 const VIEWS = [
-  ["obras", "Animes e mangás"],
+  ["animes", "Animes"],
+  ["mangas", "Mangás"],
   ["personagens", "Personagens"],
   ["listas", "Listas"],
 ] as const;
@@ -28,8 +29,8 @@ export default function PerfilPage(props: Props) {
 async function Perfil({ params, searchParams }: Props) {
   const { me, user } = await openProfile((await params).username);
   const { ver, modo } = await searchParams;
-  const view = VIEWS.find(([v]) => v === ver)?.[0] ?? "obras";
-  const tier = modo === "tier";
+  const view = VIEWS.find(([v]) => v === ver)?.[0] ?? "animes";
+  const tier = modo !== "ranking";
   const base = `/u/${user.username}`;
   const hrefs = await friendLinks(me.id, user.id);
 
@@ -42,27 +43,27 @@ async function Perfil({ params, searchParams }: Props) {
           {user.id === me.id && ". É assim que seus amigos veem você."}
         </p>
       </div>
-      <Tabs tabs={VIEWS.map(([v, label]) => ({ href: v === "obras" ? base : `${base}?ver=${v}`, label, on: v === view }))} />
-      {(view === "obras" || view === "personagens") && (
+      <Tabs tabs={VIEWS.map(([v, label]) => ({ href: v === "animes" ? base : `${base}?ver=${v}`, label, on: v === view }))} />
+      {view !== "listas" && (
         <div className="flex gap-2">
-          {[false, true].map((t) => (
-            <Link key={String(t)} href={`${base}?ver=${view}${t ? "&modo=tier" : ""}`} aria-current={t === tier ? "page" : undefined} className={`chip ${t === tier ? "chip-on" : ""}`}>
+          {[true, false].map((t) => (
+            <Link key={String(t)} href={`${base}?ver=${view}${t ? "" : "&modo=ranking"}`} aria-current={t === tier ? "page" : undefined} className={`chip ${t === tier ? "chip-on" : ""}`}>
               {t ? "Tier list" : "Ranking"}
             </Link>
           ))}
         </div>
       )}
-      {view === "obras" && <Obras userId={user.id} tier={tier} hrefs={hrefs} />}
+      {(view === "animes" || view === "mangas") && <Obras userId={user.id} type={view === "mangas" ? "MANGA" : "ANIME"} tier={tier} hrefs={hrefs} />}
       {view === "personagens" && <Personagens userId={user.id} tier={tier} />}
       {view === "listas" && <ListCards userId={user.id} base={`${base}/listas`} empty="Nenhuma lista criada ainda." />}
     </div>
   );
 }
 
-async function Obras({ userId, tier, hrefs }: { userId: number; tier: boolean; hrefs: Map<number, string> }) {
+async function Obras({ userId, type, tier, hrefs }: { userId: number; type: string; tier: boolean; hrefs: Map<number, string> }) {
   const works = rankable(await loadEntries(userId)).map(toWork);
-  const ranked = works.filter((w) => w.tier != null).sort(byRank);
-  if (!ranked.length) return <Empty text="Nenhuma obra com nota ainda." />;
+  const ranked = works.filter((w) => w.type === type && w.tier != null).sort(byRank);
+  if (!ranked.length) return <Empty text={type === "MANGA" ? "Nenhum mangá com nota ainda." : "Nenhum anime com nota ainda."} />;
   if (tier) return <TierRows items={ranked} works hrefs={hrefs} />;
   return (
     <section>

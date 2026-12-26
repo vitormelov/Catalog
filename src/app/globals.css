@@ -166,6 +166,10 @@ input:not([type="range"]):not([type="file"]), select, textarea {
   border-radius: 0;
 }
 @layer base { select { max-width: 100%; } }
+/* no iPhone o campo de data tem largura própria e sai do cartão */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+input[type="checkbox"] { width: 20px; height: 20px; min-height: 0 !important; flex-shrink: 0; accent-color: #8f2f43; cursor: pointer; }
 @media (pointer: coarse), (max-width: 639px) {
   /* abaixo de 16px o iPhone dá zoom sozinho ao tocar no campo */
   input:not([type="range"]):not([type="file"]), select, textarea { font-size: 16px; min-height: 44px; }

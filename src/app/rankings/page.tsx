@@ -7,15 +7,19 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { loadCharacters, loadEntries, rankable, toWork } from "@/lib/library";
 
-type SP = Promise<{ ver?: string; modo?: string; tipo?: string }>;
+type SP = Promise<{ ver?: string; modo?: string }>;
 
-const TYPES = [
-  [undefined, "Tudo"],
-  ["ANIME", "Animes"],
-  ["MANGA", "Mangás"],
+const VIEWS = [
+  ["animes", "Animes"],
+  ["mangas", "Mangás"],
+  ["personagens", "Personagens"],
+] as const;
+const MODES = [
+  ["tier", "Tier list"],
+  ["ranking", "Ranking"],
 ] as const;
 
-/** O único lugar com ranking e tier list, de obras e de personagens */
+/** O único lugar com tier list e ranking. Animes e mangás nunca se misturam */
 export default function RankingsPage({ searchParams }: { searchParams: SP }) {
   return (
     <div className="space-y-6">
@@ -28,48 +32,36 @@ export default function RankingsPage({ searchParams }: { searchParams: SP }) {
 }
 
 async function Rankings({ searchParams }: { searchParams: SP }) {
-  const { ver, modo, tipo } = await searchParams;
+  const { ver, modo } = await searchParams;
   const { id: userId } = await requireUser();
-  const characters = ver === "personagens";
-  const mode = modo === "tier" ? "tier" : "ranking";
-  const type = tipo === "ANIME" || tipo === "MANGA" ? tipo : undefined;
-
-  const href = (patch: Record<string, string | undefined>) => {
+  const view = VIEWS.find(([v]) => v === ver)?.[0] ?? "animes";
+  const mode: Mode = modo === "ranking" ? "ranking" : "tier";
+  const href = (v: string, m: Mode) => {
     const p = new URLSearchParams();
-    const all = { ver: characters ? "personagens" : undefined, modo: mode === "tier" ? "tier" : undefined, tipo: type, ...patch };
-    for (const [k, v] of Object.entries(all)) if (v) p.set(k, v);
+    if (v !== "animes") p.set("ver", v);
+    if (m === "ranking") p.set("modo", m);
     return p.size ? `/rankings?${p}` : "/rankings";
   };
-  const chip = (to: string, label: string, on: boolean) => (
-    <Link key={label} href={to} aria-current={on ? "page" : undefined} className={`chip ${on ? "chip-on" : ""}`}>{label}</Link>
-  );
 
   return (
     <div className="space-y-6">
-      <Tabs
-        tabs={[
-          { href: href({ ver: undefined }), label: "Animes e mangás", on: !characters },
-          { href: href({ ver: "personagens", tipo: undefined }), label: "Personagens", on: characters },
-        ]}
-      />
-      <div className="flex flex-wrap items-center gap-x-8">
-        <div className="flex">
-          {chip(href({ modo: undefined }), "Ranking", mode === "ranking")}
-          {chip(href({ modo: "tier" }), "Tier list", mode === "tier")}
-        </div>
-        {!characters && <div className="flex sm:ml-auto">{TYPES.map(([t, label]) => chip(href({ tipo: t }), label, type === t))}</div>}
+      <Tabs tabs={VIEWS.map(([v, label]) => ({ href: href(v, mode), label, on: v === view }))} />
+      <div className="flex">
+        {MODES.map(([m, label]) => (
+          <Link key={m} href={href(view, m)} aria-current={m === mode ? "page" : undefined} className={`chip ${m === mode ? "chip-on" : ""}`}>{label}</Link>
+        ))}
       </div>
-      {characters ? <Characters userId={userId} mode={mode} /> : <Works userId={userId} mode={mode} type={type} />}
+      {view === "personagens" ? <Characters userId={userId} mode={mode} /> : <Works userId={userId} mode={mode} type={view === "mangas" ? "MANGA" : "ANIME"} />}
     </div>
   );
 }
 
 type Mode = "ranking" | "tier";
 
-async function Works({ userId, mode, type }: { userId: number; mode: Mode; type?: string }) {
-  const works = rankable(await loadEntries(userId)).map(toWork);
+async function Works({ userId, mode, type }: { userId: number; mode: Mode; type: string }) {
+  const works = rankable(await loadEntries(userId)).map(toWork).filter((w) => w.type === type);
   // ao mudar uma nota, começa de novo com as posições do servidor
-  return <WorksTiers key={works.map((w) => `${w.id}:${w.score}`).join()} mode={mode} works={works} visible={works.filter((w) => !type || w.type === type).map((w) => w.id)} />;
+  return <WorksTiers key={works.map((w) => `${w.id}:${w.score}`).join()} mode={mode} works={works} />;
 }
 
 async function Characters({ userId, mode }: { userId: number; mode: Mode }) {

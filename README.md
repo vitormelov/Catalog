@@ -47,7 +47,7 @@ Para colocar online, veja [PUBLICAR.md](PUBLICAR.md).
 - `src/app/buscar`: busca e adicionar
 - `src/app/obra/[id]`: página da obra com nota, progresso, resenha, personagens e coleção
 - `src/app/page.tsx`: Biblioteca, só com a estante
-- `src/app/rankings`: único lugar com ranking e tier list, de obras e de personagens. Cada página tem uma entrada só; não crie atalhos repetidos. O tier das obras sai da nota (`scoreTier`), e o x1 desempata notas iguais (`src/components/tiers` é compartilhado com os personagens)
+- `src/app/rankings`: único lugar com tier list e ranking, sempre separados em animes, mangás e personagens. Cada página tem uma entrada só; não crie atalhos repetidos. O tier das obras sai da nota (`scoreTier`), e o x1 desempata notas iguais (`src/components/tiers` é compartilhado com os personagens)
 - `src/app/personagens` e `src/components/personagens`: seleção estilo jogo de luta. Na tier list (em Rankings) você arrasta para definir tier e posição. Personagens não têm nota, só tier (S a D) ou Lixo, que os esconde do resto do site
 - `src/app/api/personagens/[id]/imagem`: envio de imagem (arquivo ou link), salva em `uploads/`
 - `src/app/gastos`: painel de gastos (por mês, série, loja, editora)
