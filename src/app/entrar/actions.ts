@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, hashPassword, requireUser, startSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { retryConnection } from "@/lib/retry";
 
 export type FormState = { error?: string; ok?: string; username?: string; email?: string };
 
@@ -54,7 +55,7 @@ export async function login(_: FormState, f: FormData): Promise<FormState> {
   const password = text(f, "password").slice(0, 200);
   const wrong = { username, error: "Usuário, e-mail ou senha incorretos." };
   // usuário não tem @ no meio, então um campo só serve para os dois
-  const user = await db.user.findUnique({ where: username.includes("@") ? { email: username } : { username } });
+  const user = await retryConnection(() => db.user.findUnique({ where: username.includes("@") ? { email: username } : { username } }));
   if (!user) {
     await hashPassword(password); // mesmo tempo de resposta, exista o usuário ou não
     return wrong;

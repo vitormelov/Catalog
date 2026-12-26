@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db";
+import { retryConnection } from "@/lib/retry";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
 const DAYS = 60;
@@ -51,10 +52,12 @@ export type Me = { id: number; username: string; name: string };
 export const getUser = cache(async (): Promise<Me | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const session = await db.session.findUnique({
-    where: { id: digest(token) },
-    select: { expiresAt: true, user: { select: { id: true, username: true, name: true } } },
-  });
+  const session = await retryConnection(() =>
+    db.session.findUnique({
+      where: { id: digest(token) },
+      select: { expiresAt: true, user: { select: { id: true, username: true, name: true } } },
+    }),
+  );
   return session && session.expiresAt > new Date() ? session.user : null;
 });
 
