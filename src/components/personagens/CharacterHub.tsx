@@ -10,6 +10,11 @@ import { TierBoard } from "../tiers/TierBoard";
 import { useTiers } from "../tiers/useTiers";
 import { X1 } from "../tiers/X1";
 
+const TYPES = [
+  ["MANGA", "Mangás"],
+  ["ANIME", "Animes"],
+] as const;
+type ObraType = (typeof TYPES)[number][0];
 type Role = "" | "MAIN" | "SUPPORTING";
 type Gender = "" | "Male" | "Female" | "none";
 type Mode = "selecao" | "ranking" | "tier";
@@ -24,6 +29,12 @@ type Props = {
 
 export function CharacterHub({ characters: serverChars, pendingObras, mode, initialObra = null }: Props) {
   const [obra, setObra] = useState<number | null>(initialObra);
+  // abre em mangás; vindo de uma obra, no tipo dela
+  const [type, setType] = useState<ObraType>(() => {
+    const obras = serverChars.flatMap((c) => c.obras);
+    const from = obras.find((o) => o.id === initialObra)?.type;
+    return from === "ANIME" || (!from && !obras.some((o) => o.type === "MANGA")) ? "ANIME" : "MANGA";
+  });
   const [role, setRole] = useState<Role>("");
   const [gender, setGender] = useState<Gender>("");
   const [q, setQ] = useState("");
@@ -40,7 +51,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, mode, init
   const { items: characters, place, arrange, toast } = useTiers(edited, {
     save: placeCharacters,
     plural: "personagens",
-    filtering: () => !!(obra || role || gender || q.trim()),
+    filtering: (all) => !!(obra || role || gender || q.trim()) || !all.every((c) => c.obras.some((o) => o.type === type)),
     onError: setError,
     onDuel: mode === "tier" ? (id, tier) => openDuel(tier, id) : undefined,
   });
@@ -49,15 +60,18 @@ export function CharacterHub({ characters: serverChars, pendingObras, mode, init
     window.scrollTo({ top: 0 });
   };
 
+  /** Só as obras do tipo escolhido contam: título, papel e contagem saem delas */
+  const ofType = useMemo(() => characters.map((c) => ({ ...c, obras: c.obras.filter((o) => o.type === type) })).filter((c) => c.obras.length), [characters, type]);
+
   const obras = useMemo(() => {
     const m = new Map<number, { id: number; title: string; count: number }>();
-    for (const c of characters) for (const o of c.obras) m.set(o.id, { id: o.id, title: o.title, count: (m.get(o.id)?.count ?? 0) + 1 });
+    for (const c of ofType) for (const o of c.obras) m.set(o.id, { id: o.id, title: o.title, count: (m.get(o.id)?.count ?? 0) + 1 });
     return [...m.values()].sort((a, b) => a.title.localeCompare(b.title));
-  }, [characters]);
+  }, [ofType]);
 
   const matching = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return characters.filter((c) => {
+    return ofType.filter((c) => {
       const obrasIn = obra ? c.obras.filter((o) => o.id === obra) : c.obras;
       if (!obrasIn.length) return false;
       // quem é principal em pelo menos uma das obras conta como principal
@@ -66,14 +80,14 @@ export function CharacterHub({ characters: serverChars, pendingObras, mode, init
       if (term && !c.name.toLowerCase().includes(term) && !(c.nameNative ?? "").includes(term)) return false;
       return true;
     });
-  }, [characters, obra, role, gender, q]);
+  }, [ofType, obra, role, gender, q]);
 
   // o lixo só aparece com o botão ligado, e sempre no fim; no ranking, nunca
   const filtered = useMemo(() => {
     const kept = matching.filter((c) => c.tier !== TRASH);
     return showTrash && mode === "selecao" ? [...kept, ...matching.filter((c) => c.tier === TRASH)] : kept;
   }, [matching, showTrash, mode]);
-  const trashCount = characters.filter((c) => c.tier === TRASH).length;
+  const trashCount = ofType.filter((c) => c.tier === TRASH).length;
 
   /** Atualiza na tela na hora e salva em segundo plano */
   const update = async (id: number, u: CharacterUpdate & { customImage?: string | null }) => {
@@ -120,7 +134,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, mode, init
         <div>
           {mode === "selecao" && <h1 className="font-display mb-2 text-4xl">Personagens</h1>}
           <p className="text-soft">
-            {characters.length - trashCount} personagens, {trashCount} no lixo
+            {ofType.length - trashCount} personagens, {trashCount} no lixo
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -134,6 +148,22 @@ export function CharacterHub({ characters: serverChars, pendingObras, mode, init
       </div>
 
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+        <div role="group" aria-label="Mangás ou animes" className="flex max-sm:order-first max-sm:col-span-2">
+          {TYPES.map(([t, label]) => (
+            <button
+              key={t}
+              aria-pressed={t === type}
+              onClick={() => {
+                if (t === type) return;
+                setType(t);
+                setObra(null);
+              }}
+              className={`chip ${t === type ? "chip-on" : ""}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <select
           value={obra ?? ""}
           onChange={(e) => setObra(e.target.value ? Number(e.target.value) : null)}
@@ -171,7 +201,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, mode, init
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar personagem"
           aria-label="Buscar personagem"
-          className="border max-sm:order-first max-sm:col-span-2 sm:ml-auto sm:w-56 border-line bg-hole px-3 py-1.5 text-sm text-ink"
+          className="border max-sm:order-first max-sm:col-span-2 sm:ml-auto sm:w-44 border-line bg-hole px-3 py-1.5 text-sm text-ink"
         />
       </div>
 
@@ -186,7 +216,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, mode, init
       ) : mode === "selecao" ? (
         <SelectScreen
           characters={filtered}
-          all={characters}
+          all={ofType}
           showTrash={showTrash}
           selectedId={selectedId}
           onSelect={setSelectedId}
@@ -197,7 +227,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, mode, init
       ) : mode === "ranking" ? (
         <RankingView characters={filtered} mine />
       ) : (
-        <TierBoard items={matching} trash={showTrash ? "shown" : "hidden"} onPlace={place} onDuel={openDuel} />
+        <TierBoard items={matching} all={characters} trash={showTrash ? "shown" : "hidden"} onPlace={place} onDuel={openDuel} />
       )}
 
       {toast}

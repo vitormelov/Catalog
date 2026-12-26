@@ -8,9 +8,9 @@ import type { Placement, Spot } from "./useTiers";
 
 type Item = Placement & { name: string; image: string | null };
 /** Tier list de personagens, que se monta arrastando. A de obras segue a nota (TierRows) */
-type Props = { items: Item[]; trash: "hidden" | "shown"; onPlace: (ids: number[], tier: string | null, spot: Spot) => void; /** x1 de quem é novo no tier; com id, ele vai primeiro */ onDuel?: (tier: string, id?: number) => void };
+type Props = { items: Item[]; /** sem os filtros: o x1 usa o tier inteiro */ all: Item[]; trash: "hidden" | "shown"; onPlace: (ids: number[], tier: string | null, spot: Spot) => void; /** x1 de quem é novo no tier; com id, ele vai primeiro */ onDuel?: (tier: string, id?: number) => void };
 
-export function TierBoard({ items, trash, onPlace, onDuel }: Props) {
+export function TierBoard({ items, all, trash, onPlace, onDuel }: Props) {
   const showTrash = trash === "shown";
   const rows = [...RANKED_TIERS, null, TRASH];
   const [dragId, setDragId] = useState<number | null>(null);
@@ -50,7 +50,7 @@ export function TierBoard({ items, trash, onPlace, onDuel }: Props) {
         {selected.length ? (
           <>
             <span className="truncate font-semibold text-ink max-lg:min-w-0 max-lg:flex-1">{one ? one.name : `${selected.length} marcados`}</span>
-            {onDuel && one?.tier && !one.placed && oneRow.length > 1 && (
+            {onDuel && one?.tier && !one.placed && all.filter((c) => c.tier === one.tier).length > 1 && (
               <button
                 onClick={() => {
                   setPicked([]);
@@ -97,7 +97,8 @@ export function TierBoard({ items, trash, onPlace, onDuel }: Props) {
         const key = tier ?? "none";
         const list = rowOf(tier);
         const ranked = isRanked(tier);
-        const fresh = toFight(list); // ainda não passaram pelo x1
+        const whole = all.filter((c) => c.tier === tier);
+        const fresh = toFight(whole); // ainda não passaram pelo x1
         const hidden = tier === TRASH && !showTrash; // a linha fica, para receber personagens
         return (
           <div
@@ -124,7 +125,7 @@ export function TierBoard({ items, trash, onPlace, onDuel }: Props) {
               {tierName(tier)}
               {!ranked && <span className="font-sans text-sm">{list.length}</span>}
             </button>
-            {onDuel && tier && ranked && list.length > 1 && !selected.length && (
+            {onDuel && tier && ranked && whole.length > 1 && !selected.length && (
               <button onClick={() => onDuel(tier)} aria-label={`x1 do tier ${tier}, ${fresh ? `${fresh} para posicionar` : "tudo em ordem"}`} title={fresh ? `${fresh} para posicionar` : "Tudo em ordem"} className="bg-coal py-1 text-sm font-bold text-white hover:bg-white hover:text-coal">
                 x1{fresh ? ` +${fresh}` : " ✓"}
               </button>

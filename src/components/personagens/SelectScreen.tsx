@@ -95,7 +95,7 @@ export function SelectScreen({ characters, all, showTrash, selectedId, onSelect,
 
             <dl className="grid grid-cols-2 border-y border-line">
               <Stat label="Tier" value={tierName(shown.tier)} className="text-accent" />
-              <Stat label="Posição geral" value={rankOf.get(shown.id) ? `${rankOf.get(shown.id)}` : "—"} />
+              <Stat label="Posição" value={rankOf.get(shown.id) ? `${rankOf.get(shown.id)}` : "—"} />
             </dl>
             </div>
 
