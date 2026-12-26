@@ -8,6 +8,7 @@ const LINKS = [
   ["/", "Biblioteca"],
   ["/personagens", "Personagens"],
   ["/rankings", "Rankings"],
+  ["/graficos", "Gráficos"],
   ["/cenas", "Cenas"],
   ["/listas", "Listas"],
   ["/gastos", "Gastos"],
@@ -51,7 +52,7 @@ export function ActiveNav({ name, requests }: { name: string; requests: number }
             href={href}
             aria-current={isOn(href) ? "page" : undefined}
             title={href === "/conta" ? `Sua conta, ${name}` : undefined}
-            className={`label flex h-full shrink-0 items-center px-3 text-[17px] ${isOn(href) ? "bg-sun text-coal" : "text-white hover:bg-[#2b3075]"} ${href === "/buscar" ? "ml-auto" : ""}`}
+            className={`label flex h-full shrink-0 items-center px-2 text-[17px] xl:px-3 ${isOn(href) ? "bg-sun text-coal" : "text-white hover:bg-[#2b3075]"} ${href === "/buscar" ? "ml-auto" : ""}`}
           >
             {label}
             {href === "/amigos" && badge}

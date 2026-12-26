@@ -44,6 +44,25 @@ export function formatLabel(format: string | null): string {
   return format ? (FORMATS[format] ?? format) : "";
 }
 
+const GENRES: Record<string, string> = {
+  Action: "Ação",
+  Adventure: "Aventura",
+  Comedy: "Comédia",
+  Fantasy: "Fantasia",
+  Horror: "Terror",
+  "Mahou Shoujo": "Garota mágica",
+  Music: "Música",
+  Mystery: "Mistério",
+  Psychological: "Psicológico",
+  "Sci-Fi": "Ficção científica",
+  "Slice of Life": "Cotidiano",
+  Sports: "Esportes",
+  Supernatural: "Sobrenatural",
+  Thriller: "Suspense",
+};
+
+export const genreLabel = (g: string) => GENRES[g] ?? g;
+
 const RELEASE: Record<string, string> = {
   FINISHED: "Finalizado",
   RELEASING: "Em lançamento",

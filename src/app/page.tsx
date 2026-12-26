@@ -25,16 +25,6 @@ async function Library({ searchParams }: { searchParams: SP }) {
   const st = status && (STATUSES as readonly string[]).includes(status) ? status : undefined;
 
   const all = await loadEntries((await requireUser()).id);
-  const stats = {
-    anime: all.filter((e) => e.media.type === "ANIME").length,
-    manga: all.filter((e) => e.media.type === "MANGA").length,
-    eps: all.filter((e) => e.media.type === "ANIME").reduce((s, e) => s + e.progress, 0),
-    caps: all.filter((e) => e.media.type === "MANGA").reduce((s, e) => s + e.progress, 0),
-    mean: (() => {
-      const scored = all.filter((e) => e.score != null);
-      return scored.length ? scored.reduce((s, e) => s + (e.score ?? 0), 0) / scored.length : null;
-    })(),
-  };
 
   let entries = all.filter((e) => e.media.type === type && (!st || e.status === st));
   const sort = ordem ?? "recentes";
@@ -59,14 +49,6 @@ async function Library({ searchParams }: { searchParams: SP }) {
 
   return (
     <div className="space-y-6">
-      {all.length > 0 && (
-        <p className="-mt-4 max-w-2xl text-lg text-soft">
-          {stats.anime} {stats.anime === 1 ? "anime" : "animes"} e {stats.manga} {stats.manga === 1 ? "mangá" : "mangás"}. Você viu {stats.eps.toLocaleString("pt-BR")} episódios e leu{" "}
-          {stats.caps.toLocaleString("pt-BR")} capítulos
-          {stats.mean != null && <>, com nota média <strong className="text-accent">{stats.mean.toFixed(1).replace(".", ",")}</strong></>}.
-        </p>
-      )}
-
       <div className="flex flex-wrap items-center gap-2 max-sm:gap-y-0">
         <div className="flex max-sm:w-full">
         <Link href={qs({ tipo: undefined })} className={chip(type === "ANIME")}>Animes</Link>
