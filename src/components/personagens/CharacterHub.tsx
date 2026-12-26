@@ -11,8 +11,8 @@ import { useTiers } from "../tiers/useTiers";
 import { X1 } from "../tiers/X1";
 
 const TYPES = [
-  ["MANGA", "Mangás"],
   ["ANIME", "Animes"],
+  ["MANGA", "Mangás"],
 ] as const;
 type ObraType = (typeof TYPES)[number][0];
 type Role = "" | "MAIN" | "SUPPORTING";
@@ -29,11 +29,11 @@ type Props = {
 
 export function CharacterHub({ characters: serverChars, pendingObras, mode, initialObra = null }: Props) {
   const [obra, setObra] = useState<number | null>(initialObra);
-  // abre em mangás; vindo de uma obra, no tipo dela
+  // abre em animes; vindo de uma obra, no tipo dela
   const [type, setType] = useState<ObraType>(() => {
     const obras = serverChars.flatMap((c) => c.obras);
     const from = obras.find((o) => o.id === initialObra)?.type;
-    return from === "ANIME" || (!from && !obras.some((o) => o.type === "MANGA")) ? "ANIME" : "MANGA";
+    return from === "MANGA" || (!from && !obras.some((o) => o.type === "ANIME")) ? "MANGA" : "ANIME";
   });
   const [role, setRole] = useState<Role>("");
   const [gender, setGender] = useState<Gender>("");
@@ -148,7 +148,7 @@ export function CharacterHub({ characters: serverChars, pendingObras, mode, init
       </div>
 
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
-        <div role="group" aria-label="Mangás ou animes" className="flex max-sm:order-first max-sm:col-span-2">
+        <div role="group" aria-label="Animes ou mangás" className="flex max-sm:order-first max-sm:col-span-2">
           {TYPES.map(([t, label]) => (
             <button
               key={t}
