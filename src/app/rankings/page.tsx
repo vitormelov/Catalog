@@ -59,8 +59,9 @@ async function Rankings({ searchParams }: { searchParams: SP }) {
 type Mode = "ranking" | "tier";
 
 async function Works({ userId, mode, type }: { userId: number; mode: Mode; type: string }) {
-  const works = rankable(await loadEntries(userId)).map(toWork).filter((w) => w.type === type);
-  // ao mudar uma nota, começa de novo com as posições do servidor
+  const works = rankable(await loadEntries(userId)).map(toWork).filter((w) => w.type === type).sort((a, b) => a.id - b.id);
+  // ao mudar uma nota, começa de novo com as posições do servidor. A ordem precisa ser fixa: o banco devolve as
+  // linhas em outra ordem depois de salvar, e isso fechava o x1 no meio
   return <WorksTiers key={works.map((w) => `${w.id}:${w.score}`).join()} mode={mode} works={works} />;
 }
 
